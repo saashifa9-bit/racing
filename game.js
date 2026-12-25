@@ -35,8 +35,28 @@
     time: 0,
     lastFrameTime: 0,
     running: true,
-    status: "ready", // "ready" | "racing" | "finished"
+    status: "ready", // "ready" | "racing" | "finished" | "lost"
+    timeLimit: 45,
+    timeLeft: 45,
+    elapsed: 0,
   };
+
+  const timerHud = document.getElementById("timerHud");
+  const stopwatchHud = document.getElementById("stopwatchHud");
+
+  function updateTimerHud() {
+    if (timerHud) {
+      timerHud.textContent = `Time Left: ${gameState.timeLeft.toFixed(1)}s`;
+      if (gameState.timeLeft <= 10 && gameState.status !== "finished") {
+        timerHud.classList.add("warning");
+      } else {
+        timerHud.classList.remove("warning");
+      }
+    }
+    if (stopwatchHud) {
+      stopwatchHud.textContent = `Stopwatch: ${gameState.elapsed.toFixed(1)}s`;
+    }
+  }
 
   window.addEventListener("keydown", (e) => {
     input.keys.add(e.code);
@@ -903,6 +923,9 @@
     nextCheckpointIndex = 0;
     updateCheckpointHud();
     gameState.status = "ready";
+    gameState.timeLeft = gameState.timeLimit;
+    gameState.elapsed = 0;
+    updateTimerHud();
   }
 
   window.addEventListener("keydown", (e) => {
@@ -921,7 +944,16 @@
       gameState.status = "racing";
     }
 
-    if (gameState.status !== "finished") {
+    if (gameState.status === "racing") {
+      gameState.elapsed += dt;
+      gameState.timeLeft = Math.max(0, gameState.timeLeft - dt);
+      if (gameState.timeLeft <= 0) {
+        gameState.status = "lost";
+      }
+      updateTimerHud();
+    }
+
+    if (gameState.status !== "finished" && gameState.status !== "lost") {
       player.angle += turn * 3.1 * dt;
       player.vx += Math.cos(player.angle) * forward * 280 * dt;
       player.vy += Math.sin(player.angle) * forward * 280 * dt;
@@ -985,33 +1017,39 @@
     }
 
     // Finish line (all checkpoints must be passed in order)
-    if (gameState.status !== "finished") {
+    if (gameState.status !== "finished" && gameState.status !== "lost") {
       const allPassed = nextCheckpointIndex === checkpoints.length;
       if (allPassed && Math.hypot(player.x - finishLine.x, player.y - finishLine.y) < 58) {
         gameState.status = "finished";
+        updateTimerHud();
       }
     }
   }
 
   function drawFinishBanner() {
-    if (gameState.status !== "finished") return;
+    if (gameState.status !== "finished" && gameState.status !== "lost") return;
+    const isWin = gameState.status === "finished";
+
     ctx.save();
-    ctx.fillStyle = "rgba(15, 31, 38, 0.78)";
-    ctx.strokeStyle = "#22c55e";
+    ctx.fillStyle = "rgba(15, 31, 38, 0.82)";
+    ctx.strokeStyle = isWin ? "#22c55e" : "#ef4444";
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.roundRect(BASE_WIDTH / 2 - 190, BASE_HEIGHT / 2 - 54, 380, 108, 18);
+    ctx.roundRect(BASE_WIDTH / 2 - 200, BASE_HEIGHT / 2 - 60, 400, 120, 18);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = "#f8fafc";
     ctx.font = "800 32px 'Segoe UI', system-ui, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("FINISH!", BASE_WIDTH / 2, BASE_HEIGHT / 2 - 6);
+    ctx.fillText(isWin ? "FINISH!" : "TIME UP!", BASE_WIDTH / 2, BASE_HEIGHT / 2 - 12);
 
-    ctx.fillStyle = "#bae6fd";
+    ctx.fillStyle = isWin ? "#bbf7d0" : "#fecaca";
     ctx.font = "600 15px 'Segoe UI', system-ui, sans-serif";
-    ctx.fillText("Press R to race again", BASE_WIDTH / 2, BASE_HEIGHT / 2 + 28);
+    const subText = isWin
+      ? `Final Time: ${gameState.elapsed.toFixed(1)}s  ·  Press R to race again`
+      : "Press R to try again";
+    ctx.fillText(subText, BASE_WIDTH / 2, BASE_HEIGHT / 2 + 26);
     ctx.restore();
   }
 

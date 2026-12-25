@@ -67,3 +67,21 @@ html, body {
   background: rgba(22, 163, 74, 0.3);
   border-color: rgba(74, 222, 128, 0.6);
 }
+
+.timer-pill {
+  color: #e0f2fe;
+  background: rgba(2, 132, 199, 0.28);
+  border-color: rgba(56, 189, 248, 0.55);
+}
+
+.timer-pill.warning {
+  color: #fee2e2;
+  background: rgba(220, 38, 38, 0.36);
+  border-color: rgba(248, 113, 113, 0.75);
+}
+
+.stopwatch-pill {
+  color: #e2e8f0;
+  background: rgba(51, 65, 85, 0.45);
+  border-color: rgba(148, 163, 184, 0.45);
+}
