@@ -103,6 +103,230 @@
     { x: 758, y: 270, angle: Math.PI / 2, label: "3", passed: false },
   ];
 
+  // === Racing Obstacles (logs, rocks, floating barriers) ===
+  const obstacles = [
+    { type: "rock", x: 245, y: 458, r: 15 },
+    { type: "log", x: 388, y: 265, len: 42, r: 9, angle: 0.35, bobOffset: 0.4 },
+    { type: "barrier", x: 465, y: 162, len: 46, r: 9, angle: -0.6, bobOffset: 1.2 },
+    { type: "rock", x: 590, y: 108, r: 16 },
+    { type: "log", x: 726, y: 215, len: 40, r: 9, angle: -0.45, bobOffset: 2.1 },
+    { type: "barrier", x: 790, y: 355, len: 42, r: 9, angle: 0.25, bobOffset: 0.8 },
+  ];
+
+  // Visual collision effects (rings + splash particles + screen shake)
+  const collisionEffects = [];
+  let screenShake = 0;
+  let hitFlashTimer = 0;
+
+  function spawnCollisionEffect(x, y) {
+    collisionEffects.push({
+      type: "ring",
+      x,
+      y,
+      r: 8,
+      maxR: 38,
+      life: 0.4,
+      maxLife: 0.4,
+    });
+    for (let i = 0; i < 10; i++) {
+      const a = (Math.PI * 2 * i) / 10 + Math.random() * 0.4;
+      const spd = 70 + Math.random() * 90;
+      collisionEffects.push({
+        type: "drop",
+        x,
+        y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd,
+        r: 2.5 + Math.random() * 2.5,
+        life: 0.35 + Math.random() * 0.15,
+        maxLife: 0.5,
+      });
+    }
+    screenShake = Math.max(screenShake, 6);
+    hitFlashTimer = 0.22;
+  }
+
+  function updateCollisionEffects(dt) {
+    if (screenShake > 0) screenShake = Math.max(0, screenShake - 28 * dt);
+    if (hitFlashTimer > 0) hitFlashTimer = Math.max(0, hitFlashTimer - dt);
+
+    for (let i = collisionEffects.length - 1; i >= 0; i--) {
+      const fx = collisionEffects[i];
+      fx.life -= dt;
+      if (fx.life <= 0) {
+        collisionEffects.splice(i, 1);
+        continue;
+      }
+      if (fx.type === "ring") {
+        fx.r += (fx.maxR - fx.r) * Math.min(1, dt * 10);
+      } else {
+        fx.x += fx.vx * dt;
+        fx.y += fx.vy * dt;
+        fx.vx *= 0.92;
+        fx.vy *= 0.92;
+      }
+    }
+  }
+
+  function drawObstacles(timeSec) {
+    for (const o of obstacles) {
+      const bob = o.type === "rock" ? 0 : Math.sin(timeSec * 2.6 + o.bobOffset) * 1.4;
+      ctx.save();
+      ctx.translate(o.x, o.y + bob);
+
+      if (o.type === "rock") {
+        // Subtle water ripple around rock
+        ctx.strokeStyle = "rgba(210, 248, 255, 0.35)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, o.r + 3 + Math.sin(timeSec * 3 + o.x) * 1.5, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Shadow
+        ctx.fillStyle = "rgba(0, 22, 34, 0.36)";
+        ctx.beginPath();
+        ctx.arc(2, 3, o.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Main boulder
+        ctx.fillStyle = "#64748b";
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, o.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Highlight facet
+        ctx.fillStyle = "#94a3b8";
+        ctx.beginPath();
+        ctx.arc(-o.r * 0.28, -o.r * 0.25, o.r * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (o.type === "log") {
+        ctx.rotate(o.angle);
+        const hw = o.len / 2;
+
+        // Shadow
+        ctx.fillStyle = "rgba(0, 22, 34, 0.34)";
+        ctx.beginPath();
+        ctx.roundRect(-hw + 2, -o.r + 3, o.len, o.r * 2, o.r);
+        ctx.fill();
+
+        // Wooden log body
+        ctx.fillStyle = "#8b5a2b";
+        ctx.strokeStyle = "#4a2e14";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.roundRect(-hw, -o.r, o.len, o.r * 2, o.r);
+        ctx.fill();
+        ctx.stroke();
+
+        // Wood grain highlight
+        ctx.strokeStyle = "rgba(210, 165, 115, 0.45)";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-hw + 7, -2);
+        ctx.lineTo(hw - 7, -2);
+        ctx.stroke();
+      } else if (o.type === "barrier") {
+        ctx.rotate(o.angle);
+        const hw = o.len / 2;
+
+        // Shadow
+        ctx.fillStyle = "rgba(0, 22, 34, 0.34)";
+        ctx.beginPath();
+        ctx.roundRect(-hw + 2, -o.r + 3, o.len, o.r * 2, o.r);
+        ctx.fill();
+
+        // White base
+        ctx.fillStyle = "#f8fafc";
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.roundRect(-hw, -o.r, o.len, o.r * 2, o.r);
+        ctx.fill();
+
+        // Orange hazard stripes clipped inside
+        ctx.save();
+        ctx.clip();
+        ctx.fillStyle = "#f97316";
+        for (let sx = -hw; sx < hw; sx += 14) {
+          ctx.fillRect(sx, -o.r, 7, o.r * 2);
+        }
+        ctx.restore();
+
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+  }
+
+  function drawCollisionEffects() {
+    for (const fx of collisionEffects) {
+      const alpha = Math.max(0, fx.life / fx.maxLife);
+      if (fx.type === "ring") {
+        ctx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.9})`;
+        ctx.lineWidth = 3.5 * alpha + 1;
+        ctx.beginPath();
+        ctx.arc(fx.x, fx.y, fx.r, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = `rgba(224, 247, 255, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(fx.x, fx.y, fx.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  function resolveObstacleCollisions() {
+    for (const o of obstacles) {
+      let cx = o.x;
+      let cy = o.y;
+
+      if (o.type === "log" || o.type === "barrier") {
+        const hw = o.len / 2 - o.r * 0.6;
+        const cos = Math.cos(o.angle);
+        const sin = Math.sin(o.angle);
+        const ax = o.x - cos * hw;
+        const ay = o.y - sin * hw;
+        const bx = o.x + cos * hw;
+        const by = o.y + sin * hw;
+        const dx = bx - ax;
+        const dy = by - ay;
+        const lenSq = dx * dx + dy * dy || 1;
+        const t = Math.max(0, Math.min(1, ((player.x - ax) * dx + (player.y - ay) * dy) / lenSq));
+        cx = ax + t * dx;
+        cy = ay + t * dy;
+      }
+
+      const dx = player.x - cx;
+      const dy = player.y - cy;
+      const dist = Math.hypot(dx, dy);
+      const minDist = player.radius + o.r;
+
+      if (dist < minDist) {
+        const nx = dist > 0.001 ? dx / dist : 1;
+        const ny = dist > 0.001 ? dy / dist : 0;
+        const overlap = minDist - dist;
+
+        // Separate player from obstacle
+        player.x += nx * overlap;
+        player.y += ny * overlap;
+
+        // Reduce player's speed and give a slight knockback
+        const impactSpeed = Math.hypot(player.vx, player.vy);
+        player.vx = player.vx * 0.35 + nx * Math.max(35, impactSpeed * 0.25);
+        player.vy = player.vy * 0.35 + ny * Math.max(35, impactSpeed * 0.25);
+
+        if (hitFlashTimer <= 0.05) {
+          spawnCollisionEffect(cx + nx * o.r, cy + ny * o.r);
+        }
+      }
+    }
+  }
+
   // Sample river centerline into segments for smooth riverbank navigation
   const riverSamples = [];
   for (let i = 1; i < riverWaypoints.length - 1; i++) {
@@ -711,6 +935,9 @@
       }
     }
 
+    // Obstacle collisions (logs, rocks, floating barriers)
+    resolveObstacleCollisions();
+
     // Clamp to visible track bounds
     player.x = Math.max(24, Math.min(BASE_WIDTH - 24, player.x));
     player.y = Math.max(24, Math.min(BASE_HEIGHT - 24, player.y));
@@ -761,6 +988,7 @@
     gameState.time += dt;
     updateCurrentParticles(dt);
     updatePlayer(dt);
+    updateCollisionEffects(dt);
   }
 
   function render() {
@@ -770,8 +998,10 @@
 
     // Keep the entire 960x600 track visible on one screen
     const scale = Math.min(viewWidth / BASE_WIDTH, viewHeight / BASE_HEIGHT);
-    const offsetX = (viewWidth - BASE_WIDTH * scale) / 2;
-    const offsetY = (viewHeight - BASE_HEIGHT * scale) / 2;
+    const shakeX = screenShake > 0 ? (Math.random() - 0.5) * screenShake : 0;
+    const shakeY = screenShake > 0 ? (Math.random() - 0.5) * screenShake : 0;
+    const offsetX = (viewWidth - BASE_WIDTH * scale) / 2 + shakeX;
+    const offsetY = (viewHeight - BASE_HEIGHT * scale) / 2 + shakeY;
 
     ctx.save();
     ctx.translate(offsetX, offsetY);
@@ -784,7 +1014,9 @@
     drawStartLine();
     drawCheckpoints();
     drawFinishLine();
+    drawObstacles(gameState.time);
     drawPlayerBoat(player, gameState.time);
+    drawCollisionEffects();
     drawFinishBanner();
 
     ctx.restore();
