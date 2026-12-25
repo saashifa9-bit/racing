@@ -39,10 +39,23 @@
     timeLimit: 45,
     timeLeft: 45,
     elapsed: 0,
+    score: 0,
   };
 
   const timerHud = document.getElementById("timerHud");
   const stopwatchHud = document.getElementById("stopwatchHud");
+  const scoreHud = document.getElementById("scoreHud");
+
+  function updateScoreHud() {
+    if (scoreHud) {
+      scoreHud.textContent = `Score: ${Math.round(gameState.score)}`;
+    }
+  }
+
+  function addScore(delta) {
+    gameState.score = Math.max(0, gameState.score + delta);
+    updateScoreHud();
+  }
 
   function updateTimerHud() {
     if (timerHud) {
@@ -355,6 +368,7 @@
 
         if (hitFlashTimer <= 0.05) {
           spawnCollisionEffect(cx + nx * o.r, cy + ny * o.r);
+          addScore(-75);
         }
       }
     }
@@ -925,7 +939,9 @@
     gameState.status = "ready";
     gameState.timeLeft = gameState.timeLimit;
     gameState.elapsed = 0;
+    gameState.score = 0;
     updateTimerHud();
+    updateScoreHud();
   }
 
   window.addEventListener("keydown", (e) => {
@@ -947,6 +963,10 @@
     if (gameState.status === "racing") {
       gameState.elapsed += dt;
       gameState.timeLeft = Math.max(0, gameState.timeLeft - dt);
+      const speed = Math.hypot(player.vx, player.vy);
+      if (speed > 120) {
+        addScore(10 * dt);
+      }
       if (gameState.timeLeft <= 0) {
         gameState.status = "lost";
       }
@@ -1012,6 +1032,7 @@
       if (d < RIVER_WIDTH * 0.52) {
         targetCp.passed = true;
         nextCheckpointIndex++;
+        addScore(250);
         updateCheckpointHud();
       }
     }
@@ -1021,6 +1042,7 @@
       const allPassed = nextCheckpointIndex === checkpoints.length;
       if (allPassed && Math.hypot(player.x - finishLine.x, player.y - finishLine.y) < 58) {
         gameState.status = "finished";
+        addScore(500 + Math.round(gameState.timeLeft * 20));
         updateTimerHud();
       }
     }
@@ -1047,8 +1069,8 @@
     ctx.fillStyle = isWin ? "#bbf7d0" : "#fecaca";
     ctx.font = "600 15px 'Segoe UI', system-ui, sans-serif";
     const subText = isWin
-      ? `Final Time: ${gameState.elapsed.toFixed(1)}s  ·  Press R to race again`
-      : "Press R to try again";
+      ? `Time: ${gameState.elapsed.toFixed(1)}s  ·  Score: ${Math.round(gameState.score)}  ·  Press R to replay`
+      : `Score: ${Math.round(gameState.score)}  ·  Press R to try again`;
     ctx.fillText(subText, BASE_WIDTH / 2, BASE_HEIGHT / 2 + 26);
     ctx.restore();
   }
