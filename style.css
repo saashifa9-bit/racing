@@ -164,6 +164,26 @@ html, body {
   transition: width 60ms linear;
 }
 
+.audio-btn {
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 6px 10px;
+  font-size: 1rem;
+  line-height: 1;
+  align-items: center;
+  justify-content: center;
+  transition: transform 100ms ease, border-color 120ms ease;
+}
+
+.audio-btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(56, 189, 248, 0.7);
+}
+
+.audio-btn.muted {
+  opacity: 0.65;
+}
+
 .tutorial-tip {
   position: fixed;
   bottom: 14px;
