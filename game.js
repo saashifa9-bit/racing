@@ -35,7 +35,8 @@
     time: 0,
     lastFrameTime: 0,
     running: true,
-    status: "ready", // "ready" | "racing" | "finished" | "lost"
+    status: "menu", // "menu" | "ready" | "racing" | "paused" | "finished" | "lost"
+    prePauseStatus: "ready",
     level: 1,
     timeLimit: 60,
     timeLeft: 60,
@@ -52,6 +53,62 @@
   const speedBar = document.getElementById("speedBar");
   const muteBtn = document.getElementById("muteBtn");
   const muteIcon = document.getElementById("muteIcon");
+  const pauseBtn = document.getElementById("pauseBtn");
+  const mainMenu = document.getElementById("mainMenu");
+  const playBtn = document.getElementById("playBtn");
+  const instructionsBtn = document.getElementById("instructionsBtn");
+  const menuSoundBtn = document.getElementById("menuSoundBtn");
+  const instructionsModal = document.getElementById("instructionsModal");
+  const closeInstructionsBtn = document.getElementById("closeInstructionsBtn");
+  const pauseMenu = document.getElementById("pauseMenu");
+  const resumeBtn = document.getElementById("resumeBtn");
+  const restartPauseBtn = document.getElementById("restartPauseBtn");
+  const mainMenuBtn = document.getElementById("mainMenuBtn");
+
+  function syncSoundUi() {
+    if (muteBtn) {
+      muteBtn.classList.toggle("muted", audio.muted);
+      muteBtn.setAttribute("aria-pressed", String(audio.muted));
+    }
+    if (muteIcon) muteIcon.textContent = audio.muted ? "🔇" : "🔊";
+    if (menuSoundBtn) menuSoundBtn.textContent = audio.muted ? "Sound: OFF" : "Sound: ON";
+  }
+
+  function toggleMute() {
+    unlockAudio();
+    audio.muted = !audio.muted;
+    syncSoundUi();
+    updateEngineSound();
+  }
+
+  function openPauseMenu() {
+    if (gameState.status !== "ready" && gameState.status !== "racing") return;
+    gameState.prePauseStatus = gameState.status;
+    gameState.status = "paused";
+    if (pauseMenu) pauseMenu.classList.remove("hidden");
+    updateEngineSound();
+  }
+
+  function closePauseMenu() {
+    if (gameState.status !== "paused") return;
+    gameState.status = gameState.prePauseStatus;
+    if (pauseMenu) pauseMenu.classList.add("hidden");
+  }
+
+  function goToMainMenu() {
+    if (pauseMenu) pauseMenu.classList.add("hidden");
+    hideResultModal();
+    loadLevel(1);
+    gameState.status = "menu";
+    gameState.timeLeft = gameState.timeLimit;
+    gameState.elapsed = 0;
+    gameState.score = 0;
+    updateTimerHud();
+    updateScoreHud();
+    updateSpeedHud();
+    if (mainMenu) mainMenu.classList.remove("hidden");
+    updateEngineSound();
+  }
 
   // === Procedural Web Audio System (SFX + Engine + Music) ===
   const audio = {
@@ -183,15 +240,51 @@
   }
 
   if (muteBtn) {
-    muteBtn.addEventListener("click", () => {
+    muteBtn.addEventListener("click", toggleMute);
+  }
+  if (menuSoundBtn) {
+    menuSoundBtn.addEventListener("click", toggleMute);
+  }
+  if (playBtn) {
+    playBtn.addEventListener("click", () => {
       unlockAudio();
-      audio.muted = !audio.muted;
-      muteBtn.classList.toggle("muted", audio.muted);
-      muteBtn.setAttribute("aria-pressed", String(audio.muted));
-      if (muteIcon) muteIcon.textContent = audio.muted ? "🔇" : "🔊";
-      updateEngineSound();
+      if (mainMenu) mainMenu.classList.add("hidden");
+      resetRace(1);
     });
   }
+  if (instructionsBtn) {
+    instructionsBtn.addEventListener("click", () => {
+      if (mainMenu) mainMenu.classList.add("hidden");
+      if (instructionsModal) instructionsModal.classList.remove("hidden");
+    });
+  }
+  if (closeInstructionsBtn) {
+    closeInstructionsBtn.addEventListener("click", () => {
+      if (instructionsModal) instructionsModal.classList.add("hidden");
+      if (mainMenu) mainMenu.classList.remove("hidden");
+    });
+  }
+  if (pauseBtn) {
+    pauseBtn.addEventListener("click", () => {
+      if (gameState.status === "paused") closePauseMenu();
+      else openPauseMenu();
+    });
+  }
+  if (resumeBtn) resumeBtn.addEventListener("click", closePauseMenu);
+  if (restartPauseBtn) {
+    restartPauseBtn.addEventListener("click", () => {
+      if (pauseMenu) pauseMenu.classList.add("hidden");
+      resetRace(gameState.level);
+    });
+  }
+  if (mainMenuBtn) mainMenuBtn.addEventListener("click", goToMainMenu);
+
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "Escape" || e.code === "KeyP") {
+      if (gameState.status === "paused") closePauseMenu();
+      else openPauseMenu();
+    }
+  });
 
   window.addEventListener("keydown", unlockAudio, { once: true });
   window.addEventListener("pointerdown", unlockAudio, { once: true });
@@ -1398,6 +1491,11 @@
   // === Game Loop ===
   function update(dt) {
     gameState.time += dt;
+    if (gameState.status === "menu" || gameState.status === "paused") {
+      updateCurrentParticles(dt * 0.6);
+      updateEngineSound();
+      return;
+    }
     updateDynamicHazards(gameState.time);
     updateCurrentParticles(dt);
     updatePlayer(dt);

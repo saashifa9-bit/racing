@@ -333,3 +333,99 @@ html, body {
 .hidden {
   display: none !important;
 }
+
+/* === Main Menu, Instructions & Pause Overlays (Blue Water Theme) === */
+.menu-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at center, rgba(6, 52, 82, 0.56) 0%, rgba(4, 19, 31, 0.78) 100%);
+  backdrop-filter: blur(7px);
+  z-index: 40;
+}
+
+.menu-card {
+  width: min(92vw, 420px);
+  padding: 34px 30px;
+  border-radius: 22px;
+  background: linear-gradient(160deg, rgba(11, 44, 68, 0.94), rgba(6, 24, 38, 0.96));
+  border: 2px solid rgba(56, 189, 248, 0.52);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(186, 240, 255, 0.2);
+  text-align: center;
+  color: #f0f9ff;
+}
+
+.menu-eyebrow {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: #67e8f9;
+  margin-bottom: 8px;
+}
+
+.menu-title {
+  font-size: 2.15rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  background: linear-gradient(180deg, #ffffff 0%, #7dd3fc 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 8px;
+}
+
+.menu-subtitle {
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: #e0f2fe;
+  margin-bottom: 16px;
+}
+
+.menu-tagline {
+  font-size: 0.9rem;
+  color: #bae6fd;
+  margin-bottom: 24px;
+}
+
+.menu-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.btn-ocean {
+  background: linear-gradient(135deg, #0ea5e9, #0284c7);
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(2, 132, 199, 0.35);
+}
+
+.btn-glass {
+  background: rgba(14, 58, 86, 0.68);
+  color: #e0f2fe;
+  border: 1px solid rgba(125, 211, 252, 0.35);
+}
+
+.instructions-card {
+  width: min(92vw, 480px);
+  text-align: left;
+}
+
+.instructions-card .menu-subtitle {
+  text-align: center;
+}
+
+.instructions-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 22px;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: #cbd5e1;
+}
+
+.instructions-list strong {
+  color: #67e8f9;
+}

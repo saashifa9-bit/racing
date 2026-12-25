@@ -47,8 +47,52 @@
       <button id="muteBtn" class="hud-card audio-btn" type="button" aria-label="Toggle sound" aria-pressed="false">
         <span id="muteIcon">🔊</span>
       </button>
+      <button id="pauseBtn" class="hud-card audio-btn" type="button" aria-label="Pause game">
+        <span>⏸</span>
+      </button>
     </div>
   </header>
+
+  <div id="mainMenu" class="menu-overlay" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+    <div class="menu-card">
+      <div class="menu-eyebrow">2D WATER ARCADE RACER</div>
+      <h1 id="menuTitle" class="menu-title">CURRENT RACING</h1>
+      <p class="menu-tagline">Master the flow. Chain the currents. Beat the clock.</p>
+      <div class="menu-buttons">
+        <button id="playBtn" class="btn btn-ocean" type="button">▶ Play</button>
+        <button id="instructionsBtn" class="btn btn-glass" type="button">Instructions</button>
+        <button id="menuSoundBtn" class="btn btn-glass" type="button">Sound: ON</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="instructionsModal" class="menu-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="instructionsTitle">
+    <div class="menu-card instructions-card">
+      <h2 id="instructionsTitle" class="menu-subtitle">How to Play</h2>
+      <ul class="instructions-list">
+        <li><strong>Controls:</strong> Use <strong>WASD</strong> or <strong>Arrow Keys</strong> to steer and accelerate.</li>
+        <li><strong>Water Currents:</strong> Ride bright <strong>cyan currents</strong> for a speed boost. Watch out for weak or flipping counter-currents!</li>
+        <li><strong>Checkpoints:</strong> Pass through <strong>CP 1 → CP 2 → CP 3</strong> in order before crossing the <strong>FINISH</strong> line.</li>
+        <li><strong>Obstacles:</strong> Avoid rocks, floating logs, and striped barriers — hits slow you down and cost <strong>-75 pts</strong>.</li>
+        <li><strong>Shortcuts:</strong> Press <strong>P</strong> or <strong>Esc</strong> to pause, <strong>R</strong> to restart.</li>
+      </ul>
+      <div class="menu-buttons">
+        <button id="closeInstructionsBtn" class="btn btn-ocean" type="button">Back</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pauseMenu" class="menu-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+    <div class="menu-card pause-card">
+      <div class="menu-eyebrow">PAUSED</div>
+      <h2 id="pauseTitle" class="menu-subtitle">Race Paused</h2>
+      <div class="menu-buttons">
+        <button id="resumeBtn" class="btn btn-ocean" type="button">▶ Resume</button>
+        <button id="restartPauseBtn" class="btn btn-glass" type="button">Restart</button>
+        <button id="mainMenuBtn" class="btn btn-glass" type="button">Main Menu</button>
+      </div>
+    </div>
+  </div>
 
   <div id="tutorialTip" class="tutorial-tip" aria-live="polite">
     Use <strong>WASD</strong> or <strong>Arrow Keys</strong> to steer · Ride the <strong>cyan currents</strong> for a boost!
