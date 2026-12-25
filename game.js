@@ -337,24 +337,40 @@
 
   function updateTutorialTip() {
     if (!tutorialTip) return;
+    if (gameState.status === "menu") {
+      tutorialTip.classList.add("hidden");
+      return;
+    }
+    tutorialTip.classList.remove("hidden");
+
     if (gameState.status === "finished") {
-      tutorialTip.innerHTML = "Level 1 Complete! Press <strong>R</strong> to play again.";
+      tutorialTip.innerHTML = gameState.level >= 2
+        ? "All levels cleared! Click <strong>Play Again</strong> to race again."
+        : `Level ${gameState.level} Complete! Click <strong>Next Level</strong> or press <strong>R</strong>.`;
       return;
     }
     if (gameState.status === "lost") {
-      tutorialTip.innerHTML = "Time ran out! Press <strong>R</strong> to retry Level 1.";
+      tutorialTip.innerHTML = `Time ran out! Click <strong>Restart</strong> or press <strong>R</strong> to retry Level ${gameState.level}.`;
+      return;
+    }
+    if (gameState.status === "paused") {
+      tutorialTip.innerHTML = "Game paused · Press <strong>P</strong> or <strong>Esc</strong> to resume.";
       return;
     }
     if (gameState.status === "ready") {
-      tutorialTip.innerHTML = "Use <strong>WASD</strong> or <strong>Arrow Keys</strong> to steer · Ride the <strong>cyan currents</strong> for a boost!";
+      tutorialTip.innerHTML = gameState.level === 1
+        ? "Use <strong>WASD</strong> or <strong>Arrow Keys</strong> to steer · Ride the <strong>cyan currents</strong> for a boost!"
+        : "Level 2: Watch for <strong>flipping currents</strong> and <strong>moving obstacles</strong>!";
       return;
     }
     if (nextCheckpointIndex === 0) {
-      tutorialTip.innerHTML = "Follow the <strong>animated arrows</strong> — strong cyan currents give the fastest route to <strong>CP 1</strong>!";
+      tutorialTip.innerHTML = gameState.level === 1
+        ? "Follow the <strong>animated arrows</strong> — strong cyan currents give the fastest route to <strong>CP 1</strong>!"
+        : "Pick the fast current lane to reach <strong>CP 1</strong>!";
     } else if (nextCheckpointIndex === 1) {
       tutorialTip.innerHTML = "Nice! Dodge obstacles and steer through <strong>CP 2</strong>.";
     } else if (nextCheckpointIndex === 2) {
-      tutorialTip.innerHTML = "Almost there! Ride the current down toward <strong>CP 3</strong>.";
+      tutorialTip.innerHTML = "Almost there! Ride the current toward <strong>CP 3</strong>.";
     } else {
       tutorialTip.innerHTML = "All checkpoints cleared! Cross the checkered <strong>FINISH</strong> line!";
     }
@@ -408,6 +424,10 @@
 
   window.addEventListener("keyup", (e) => {
     input.keys.delete(e.code);
+  });
+
+  window.addEventListener("blur", () => {
+    input.keys.clear();
   });
 
   // === Level Definitions (Level 1 = Tutorial, Level 2 = Competing Currents) ===
@@ -1367,6 +1387,7 @@
     gameState.timeLeft = gameState.timeLimit;
     gameState.elapsed = 0;
     gameState.score = 0;
+    audio.lastWarnSec = -1;
     hideResultModal();
     updateTimerHud();
     updateScoreHud();

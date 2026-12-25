@@ -429,3 +429,44 @@ html, body {
 .instructions-list strong {
   color: #67e8f9;
 }
+
+/* === Responsive Adjustments === */
+@media (max-width: 780px) {
+  .hud-bar {
+    flex-wrap: wrap;
+    justify-content: center;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    gap: 6px;
+  }
+
+  .hud-card {
+    padding: 5px 9px;
+  }
+
+  .hud-value {
+    font-size: 0.88rem;
+  }
+
+  .timer-card .hud-value {
+    font-size: 1rem;
+  }
+
+  .speed-card {
+    min-width: 96px;
+  }
+
+  .tutorial-tip {
+    max-width: 94vw;
+    white-space: normal;
+    text-align: center;
+    font-size: 0.76rem;
+    padding: 6px 12px;
+    bottom: 8px;
+  }
+
+  .menu-title {
+    font-size: 1.7rem;
+  }
+}
