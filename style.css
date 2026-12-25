@@ -187,3 +187,129 @@ html, body {
   color: #67e8f9;
   font-weight: 700;
 }
+
+.result-modal {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(5, 14, 20, 0.58);
+  backdrop-filter: blur(6px);
+  z-index: 30;
+}
+
+.result-modal.hidden {
+  display: none;
+}
+
+.result-card {
+  width: min(90vw, 400px);
+  padding: 28px 26px;
+  border-radius: 18px;
+  background: rgba(13, 30, 40, 0.94);
+  border: 2px solid rgba(74, 222, 128, 0.72);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.55);
+  text-align: center;
+  color: #f8fafc;
+}
+
+.result-card.lose {
+  border-color: rgba(248, 113, 113, 0.78);
+}
+
+.result-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #dcfce7;
+  background: rgba(22, 163, 74, 0.35);
+  border: 1px solid rgba(74, 222, 128, 0.6);
+  margin-bottom: 10px;
+}
+
+.result-card.lose .result-badge {
+  color: #fee2e2;
+  background: rgba(220, 38, 38, 0.35);
+  border-color: rgba(248, 113, 113, 0.65);
+}
+
+.result-card h2 {
+  font-size: 1.65rem;
+  font-weight: 800;
+  margin-bottom: 18px;
+}
+
+.result-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.result-stat {
+  padding: 12px 10px;
+  border-radius: 12px;
+  background: rgba(30, 58, 74, 0.55);
+  border: 1px solid rgba(186, 240, 255, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stat-label {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: #94a3b8;
+}
+
+.stat-value {
+  font-size: 1.35rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #7dd3fc;
+}
+
+.result-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+.btn {
+  padding: 10px 20px;
+  border-radius: 10px;
+  border: none;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 100ms ease, filter 120ms ease;
+}
+
+.btn:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.btn:active {
+  transform: translateY(0);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  color: #ffffff;
+}
+
+.btn-secondary {
+  background: rgba(51, 65, 85, 0.85);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+.hidden {
+  display: none !important;
+}

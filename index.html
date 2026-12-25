@@ -51,6 +51,27 @@
     Use <strong>WASD</strong> or <strong>Arrow Keys</strong> to steer · Ride the <strong>cyan currents</strong> for a boost!
   </div>
 
+  <div id="resultModal" class="result-modal hidden" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+    <div class="result-card" id="resultCard">
+      <div class="result-badge" id="resultBadge">VICTORY</div>
+      <h2 id="resultTitle">Level 1 Completed!</h2>
+      <div class="result-stats">
+        <div class="result-stat">
+          <span class="stat-label">FINAL SCORE</span>
+          <span id="finalScore" class="stat-value">0</span>
+        </div>
+        <div class="result-stat">
+          <span class="stat-label">COMPLETION TIME</span>
+          <span id="finalTime" class="stat-value">0.0s</span>
+        </div>
+      </div>
+      <div class="result-actions">
+        <button id="nextLevelBtn" class="btn btn-primary" type="button">Next Level</button>
+        <button id="replayBtn" class="btn btn-secondary" type="button">Replay</button>
+      </div>
+    </div>
+  </div>
+
   <script src="game.js"></script>
 </body>
 </html>

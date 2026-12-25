@@ -51,6 +51,33 @@
   const speedHud = document.getElementById("speedHud");
   const speedBar = document.getElementById("speedBar");
   const tutorialTip = document.getElementById("tutorialTip");
+  const resultModal = document.getElementById("resultModal");
+  const resultCard = document.getElementById("resultCard");
+  const resultBadge = document.getElementById("resultBadge");
+  const resultTitle = document.getElementById("resultTitle");
+  const finalScore = document.getElementById("finalScore");
+  const finalTime = document.getElementById("finalTime");
+  const nextLevelBtn = document.getElementById("nextLevelBtn");
+  const replayBtn = document.getElementById("replayBtn");
+
+  function showResultModal(isWin) {
+    if (!resultModal) return;
+    resultModal.classList.remove("hidden");
+    if (resultCard) resultCard.classList.toggle("lose", !isWin);
+    if (resultBadge) resultBadge.textContent = isWin ? "VICTORY" : "TIME UP";
+    if (resultTitle) {
+      resultTitle.textContent = isWin
+        ? `Level ${gameState.level} Completed!`
+        : `Level ${gameState.level} Failed`;
+    }
+    if (finalScore) finalScore.textContent = `${Math.round(gameState.score)}`;
+    if (finalTime) finalTime.textContent = `${gameState.elapsed.toFixed(1)}s`;
+    if (nextLevelBtn) nextLevelBtn.classList.toggle("hidden", !isWin);
+  }
+
+  function hideResultModal() {
+    if (resultModal) resultModal.classList.add("hidden");
+  }
 
   function updateTutorialTip() {
     if (!tutorialTip) return;
@@ -976,7 +1003,11 @@
     ctx.restore();
   }
 
-  function resetRace() {
+  function resetRace(nextLevel) {
+    if (typeof nextLevel === "number") {
+      gameState.level = nextLevel;
+      gameState.timeLimit = nextLevel === 1 ? 60 : Math.max(30, 50 - (nextLevel - 2) * 5);
+    }
     player.x = 82;
     player.y = 495;
     player.vx = 0;
@@ -989,8 +1020,21 @@
     gameState.timeLeft = gameState.timeLimit;
     gameState.elapsed = 0;
     gameState.score = 0;
+    hideResultModal();
     updateTimerHud();
     updateScoreHud();
+    updateSpeedHud();
+  }
+
+  if (nextLevelBtn) {
+    nextLevelBtn.addEventListener("click", () => {
+      resetRace(gameState.level + 1);
+    });
+  }
+  if (replayBtn) {
+    replayBtn.addEventListener("click", () => {
+      resetRace(gameState.level);
+    });
   }
 
   window.addEventListener("keydown", (e) => {
@@ -1018,6 +1062,7 @@
       }
       if (gameState.timeLeft <= 0) {
         gameState.status = "lost";
+        showResultModal(false);
       }
       updateTimerHud();
     }
@@ -1093,35 +1138,13 @@
         gameState.status = "finished";
         addScore(500 + Math.round(gameState.timeLeft * 20));
         updateTimerHud();
+        showResultModal(true);
       }
     }
   }
 
   function drawFinishBanner() {
-    if (gameState.status !== "finished" && gameState.status !== "lost") return;
-    const isWin = gameState.status === "finished";
-
-    ctx.save();
-    ctx.fillStyle = "rgba(15, 31, 38, 0.82)";
-    ctx.strokeStyle = isWin ? "#22c55e" : "#ef4444";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.roundRect(BASE_WIDTH / 2 - 200, BASE_HEIGHT / 2 - 60, 400, 120, 18);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = "#f8fafc";
-    ctx.font = "800 32px 'Segoe UI', system-ui, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(isWin ? "FINISH!" : "TIME UP!", BASE_WIDTH / 2, BASE_HEIGHT / 2 - 12);
-
-    ctx.fillStyle = isWin ? "#bbf7d0" : "#fecaca";
-    ctx.font = "600 15px 'Segoe UI', system-ui, sans-serif";
-    const subText = isWin
-      ? `Time: ${gameState.elapsed.toFixed(1)}s  ·  Score: ${Math.round(gameState.score)}  ·  Press R to replay`
-      : `Score: ${Math.round(gameState.score)}  ·  Press R to try again`;
-    ctx.fillText(subText, BASE_WIDTH / 2, BASE_HEIGHT / 2 + 26);
-    ctx.restore();
+    // Handled by the Level Completed / Time Up HTML overlay modal
   }
 
   // === Game Loop ===
