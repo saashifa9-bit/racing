@@ -96,6 +96,166 @@
   const startLine = { x: 118, y: 495, angle: 0 };
   const finishLine = { x: 878, y: 428, angle: 0 };
 
+  // === Water Current Zones ===
+  // strength: "strong" (fast cyan/aqua double chevrons) | "weak" (gentle blue single chevrons)
+  const currentZones = [
+    { x: 205, y: 492, w: 120, h: 62, angle: -0.04, strength: "weak" },
+    { x: 356, y: 315, w: 135, h: 68, angle: -1.52, strength: "strong" },
+    { x: 478, y: 136, w: 125, h: 60, angle: -0.22, strength: "weak" },
+    { x: 650, y: 145, w: 120, h: 66, angle: 0.42, strength: "strong" },
+    { x: 758, y: 300, w: 115, h: 60, angle: 1.54, strength: "weak" },
+    { x: 830, y: 422, w: 105, h: 64, angle: 0.08, strength: "strong" },
+  ];
+
+  // Flowing water particles living inside each current zone (local zone coordinates)
+  const currentParticles = [];
+  for (let zi = 0; zi < currentZones.length; zi++) {
+    const z = currentZones[zi];
+    const count = z.strength === "strong" ? 18 : 10;
+    for (let i = 0; i < count; i++) {
+      currentParticles.push({
+        zoneIndex: zi,
+        lx: (Math.random() - 0.5) * z.w,
+        ly: (Math.random() - 0.5) * (z.h - 14),
+        speed: (z.strength === "strong" ? 115 : 62) * (0.8 + Math.random() * 0.4),
+        len: z.strength === "strong" ? 12 + Math.random() * 10 : 7 + Math.random() * 6,
+        alpha: 0.35 + Math.random() * 0.45,
+      });
+    }
+  }
+
+  function updateCurrentParticles(dt) {
+    for (const p of currentParticles) {
+      const z = currentZones[p.zoneIndex];
+      p.lx += p.speed * dt;
+      if (p.lx > z.w / 2) {
+        p.lx = -z.w / 2;
+        p.ly = (Math.random() - 0.5) * (z.h - 14);
+      }
+    }
+  }
+
+  function drawCurrentZones(timeSec) {
+    for (let zi = 0; zi < currentZones.length; zi++) {
+      const z = currentZones[zi];
+      const isStrong = z.strength === "strong";
+      const hw = z.w / 2;
+      const hh = z.h / 2;
+      const pulse = 0.5 + 0.5 * Math.sin(timeSec * (isStrong ? 4.2 : 2.2) + zi);
+
+      ctx.save();
+      ctx.translate(z.x, z.y);
+      ctx.rotate(z.angle);
+
+      // Clip effects inside rounded capsule zone
+      ctx.beginPath();
+      ctx.roundRect(-hw, -hh, z.w, z.h, hh);
+      ctx.save();
+      ctx.clip();
+
+      // Zone tint fill (strong = vibrant cyan, weak = softer sky blue)
+      const grad = ctx.createLinearGradient(-hw, 0, hw, 0);
+      if (isStrong) {
+        grad.addColorStop(0, "rgba(6, 182, 212, 0.08)");
+        grad.addColorStop(0.5, `rgba(34, 211, 238, ${0.26 + pulse * 0.08})`);
+        grad.addColorStop(1, "rgba(103, 232, 249, 0.12)");
+      } else {
+        grad.addColorStop(0, "rgba(56, 189, 248, 0.04)");
+        grad.addColorStop(0.5, `rgba(125, 211, 252, ${0.14 + pulse * 0.05})`);
+        grad.addColorStop(1, "rgba(186, 230, 253, 0.05)");
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(-hw, -hh, z.w, z.h);
+
+      // Subtle scrolling parallel current lanes
+      ctx.strokeStyle = isStrong
+        ? "rgba(165, 243, 252, 0.25)"
+        : "rgba(186, 230, 253, 0.14)";
+      ctx.lineWidth = isStrong ? 2 : 1.2;
+      ctx.setLineDash(isStrong ? [16, 14] : [10, 18]);
+      ctx.lineDashOffset = -(timeSec * (isStrong ? 90 : 42));
+      const laneOffsets = isStrong ? [-hh * 0.55, 0, hh * 0.55] : [-hh * 0.42, hh * 0.42];
+      for (const oy of laneOffsets) {
+        ctx.beginPath();
+        ctx.moveTo(-hw, oy);
+        ctx.lineTo(hw, oy);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      // Animated directional chevron arrows
+      const arrowCount = isStrong ? 4 : 3;
+      const spacing = z.w / arrowCount;
+      const scroll = ((timeSec * (isStrong ? 72 : 34)) % spacing);
+      for (let i = -1; i <= arrowCount; i++) {
+        const ax = -hw + i * spacing + scroll;
+        const normX = Math.abs(ax / hw);
+        const fade = Math.max(0, 1 - Math.pow(normX, 2.2));
+        if (fade <= 0.05) continue;
+
+        ctx.strokeStyle = isStrong
+          ? `rgba(224, 242, 254, ${fade * 0.88})`
+          : `rgba(186, 230, 253, ${fade * 0.55})`;
+        ctx.lineWidth = isStrong ? 3.2 : 2.1;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        // Primary chevron
+        const s = isStrong ? 11 : 8;
+        ctx.beginPath();
+        ctx.moveTo(ax - s * 0.6, -s);
+        ctx.lineTo(ax + s * 0.45, 0);
+        ctx.lineTo(ax - s * 0.6, s);
+        ctx.stroke();
+
+        // Extra trailing chevron for strong currents
+        if (isStrong) {
+          ctx.strokeStyle = `rgba(103, 232, 249, ${fade * 0.65})`;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(ax - s * 1.4, -s * 0.8);
+          ctx.lineTo(ax - s * 0.45, 0);
+          ctx.lineTo(ax - s * 1.4, s * 0.8);
+          ctx.stroke();
+        }
+      }
+
+      // Flowing water particles inside this zone
+      ctx.lineCap = "round";
+      for (const p of currentParticles) {
+        if (p.zoneIndex !== zi) continue;
+        const normX = Math.abs(p.lx / hw);
+        const fade = Math.max(0, 1 - Math.pow(normX, 2.5));
+        ctx.strokeStyle = isStrong
+          ? `rgba(236, 254, 255, ${p.alpha * fade})`
+          : `rgba(224, 242, 254, ${p.alpha * 0.75 * fade})`;
+        ctx.lineWidth = isStrong ? 2.2 : 1.5;
+        ctx.beginPath();
+        ctx.moveTo(p.lx - p.len, p.ly);
+        ctx.lineTo(p.lx, p.ly);
+        ctx.stroke();
+      }
+
+      ctx.restore(); // end clip
+
+      // Zone outline (dashed for weak, glowing solid for strong)
+      ctx.beginPath();
+      ctx.roundRect(-hw, -hh, z.w, z.h, hh);
+      if (isStrong) {
+        ctx.strokeStyle = `rgba(103, 232, 249, ${0.48 + pulse * 0.22})`;
+        ctx.lineWidth = 2.2;
+      } else {
+        ctx.strokeStyle = "rgba(186, 230, 253, 0.28)";
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([8, 8]);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.restore();
+    }
+  }
+
   const player = {
     x: 82,
     y: 495,
@@ -400,6 +560,7 @@
   // === Game Loop ===
   function update(dt) {
     gameState.time += dt;
+    updateCurrentParticles(dt);
   }
 
   function render() {
@@ -418,6 +579,7 @@
 
     drawBackgroundGrass();
     drawRiver(gameState.time);
+    drawCurrentZones(gameState.time);
     drawProps();
     drawStartLine();
     drawFinishLine();
