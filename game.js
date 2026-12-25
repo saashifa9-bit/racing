@@ -154,22 +154,98 @@
     input.keys.delete(e.code);
   });
 
-  // === World Layout (in base 960x600 coordinates, scaled to fill viewport) ===
-  const riverWaypoints = [
-    { x: -40, y: 495 },
-    { x: 110, y: 495 },
-    { x: 250, y: 485 },
-    { x: 350, y: 420 },
-    { x: 360, y: 295 },
-    { x: 385, y: 175 },
-    { x: 510, y: 120 },
-    { x: 650, y: 135 },
-    { x: 755, y: 225 },
-    { x: 760, y: 345 },
-    { x: 825, y: 420 },
-    { x: 925, y: 430 },
-    { x: 1000, y: 430 },
-  ];
+  // === Level Definitions (Level 1 = Tutorial, Level 2 = Competing Currents) ===
+  const LEVELS = {
+    1: {
+      timeLimit: 60,
+      riverWaypoints: [
+        { x: -40, y: 495 },
+        { x: 110, y: 495 },
+        { x: 250, y: 485 },
+        { x: 350, y: 420 },
+        { x: 360, y: 295 },
+        { x: 385, y: 175 },
+        { x: 510, y: 120 },
+        { x: 650, y: 135 },
+        { x: 755, y: 225 },
+        { x: 760, y: 345 },
+        { x: 825, y: 420 },
+        { x: 925, y: 430 },
+        { x: 1000, y: 430 },
+      ],
+      startLine: { x: 118, y: 495, angle: 0 },
+      finishLine: { x: 878, y: 428, angle: 0 },
+      playerStart: { x: 82, y: 495, angle: 0 },
+      checkpoints: [
+        { x: 356, y: 380, angle: -Math.PI / 2, label: "1" },
+        { x: 515, y: 122, angle: -0.15, label: "2" },
+        { x: 758, y: 270, angle: Math.PI / 2, label: "3" },
+      ],
+      currentZones: [
+        { x: 205, y: 492, w: 120, h: 62, angle: -0.04, strength: "weak" },
+        { x: 356, y: 315, w: 135, h: 68, angle: -1.52, strength: "strong" },
+        { x: 478, y: 136, w: 125, h: 60, angle: -0.22, strength: "weak" },
+        { x: 650, y: 145, w: 120, h: 66, angle: 0.42, strength: "strong" },
+        { x: 758, y: 300, w: 115, h: 60, angle: 1.54, strength: "weak" },
+        { x: 830, y: 422, w: 105, h: 64, angle: 0.08, strength: "strong" },
+      ],
+      obstacles: [
+        { type: "rock", x: 255, y: 455, r: 14 },
+        { type: "log", x: 585, y: 112, len: 38, r: 9, angle: 0.15, bobOffset: 0.6 },
+        { type: "barrier", x: 785, y: 345, len: 38, r: 9, angle: 0.25, bobOffset: 1.2 },
+      ],
+    },
+    2: {
+      timeLimit: 50,
+      riverWaypoints: [
+        { x: -40, y: 490 },
+        { x: 105, y: 490 },
+        { x: 215, y: 455 },
+        { x: 250, y: 310 },
+        { x: 270, y: 150 },
+        { x: 390, y: 120 },
+        { x: 490, y: 235 },
+        { x: 510, y: 395 },
+        { x: 615, y: 455 },
+        { x: 715, y: 350 },
+        { x: 745, y: 190 },
+        { x: 855, y: 145 },
+        { x: 1000, y: 145 },
+      ],
+      startLine: { x: 105, y: 490, angle: 0 },
+      finishLine: { x: 878, y: 145, angle: 0 },
+      playerStart: { x: 72, y: 490, angle: 0 },
+      checkpoints: [
+        { x: 262, y: 235, angle: -Math.PI / 2, label: "1" },
+        { x: 505, y: 335, angle: Math.PI / 2, label: "2" },
+        { x: 732, y: 245, angle: -Math.PI / 2, label: "3" },
+      ],
+      // Competing currents: fast favorable lines vs. cross/counter-currents
+      currentZones: [
+        { x: 222, y: 365, w: 110, h: 48, angle: -1.45, strength: "strong" },
+        { x: 282, y: 345, w: 96, h: 44, angle: 1.65, strength: "weak" },
+        { x: 365, y: 120, w: 110, h: 52, angle: 0.15, strength: "strong" },
+        { x: 472, y: 275, w: 108, h: 46, angle: 1.5, strength: "strong" },
+        { x: 530, y: 275, w: 96, h: 44, angle: -1.62, strength: "weak" },
+        { x: 610, y: 450, w: 108, h: 50, angle: -0.2, strength: "strong" },
+        { x: 715, y: 260, w: 115, h: 48, angle: -1.42, strength: "strong" },
+        { x: 772, y: 255, w: 98, h: 44, angle: 1.72, strength: "weak" },
+        { x: 825, y: 150, w: 92, h: 50, angle: -0.05, strength: "strong" },
+      ],
+      obstacles: [
+        { type: "rock", x: 185, y: 470, r: 14 },
+        { type: "log", x: 260, y: 290, len: 38, r: 9, angle: 0.35, bobOffset: 0.2 },
+        { type: "barrier", x: 415, y: 150, len: 42, r: 9, angle: -0.55, bobOffset: 0.9 },
+        { type: "rock", x: 505, y: 385, r: 15 },
+        { type: "log", x: 645, y: 415, len: 40, r: 9, angle: -0.4, bobOffset: 1.7 },
+        { type: "barrier", x: 738, y: 310, len: 38, r: 9, angle: 0.2, bobOffset: 2.3 },
+        { type: "rock", x: 790, y: 168, r: 14 },
+      ],
+    },
+  };
+
+  // Active level data (swapped by loadLevel)
+  let riverWaypoints = LEVELS[1].riverWaypoints;
 
   const trees = [
     { x: 75, y: 110, r: 24, shade: "#255832" },
@@ -201,39 +277,79 @@
     { x: 830, y: 332, rx: 10, ry: 7, rot: -0.5 },
   ];
 
-  const startLine = { x: 118, y: 495, angle: 0 };
-  const finishLine = { x: 878, y: 428, angle: 0 };
-
-  const checkpointHud = document.getElementById("checkpointHud");
-  const checkpointCard = document.getElementById("checkpointCard");
-
-  // Checkpoints placed at key turning sections along the river (must be passed in order)
-  const checkpoints = [
-    { x: 356, y: 380, angle: -Math.PI / 2, label: "1", passed: false },
-    { x: 515, y: 122, angle: -0.15, label: "2", passed: false },
-    { x: 758, y: 270, angle: Math.PI / 2, label: "3", passed: false },
-  ];
+  // Active level arrays populated by loadLevel()
+  let startLine = { ...LEVELS[1].startLine };
+  let finishLine = { ...LEVELS[1].finishLine };
+  let checkpoints = [];
   let nextCheckpointIndex = 0;
+  let obstacles = [];
+  let riverSamples = [];
+  let currentZones = [];
+  let currentParticles = [];
 
-  function updateCheckpointHud() {
-    if (checkpointHud) {
-      checkpointHud.textContent = `${nextCheckpointIndex} / ${checkpoints.length}`;
+  function rebuildRiverSamples() {
+    riverSamples = [];
+    for (let i = 1; i < riverWaypoints.length - 1; i++) {
+      const p0 = i === 1 ? riverWaypoints[0] : {
+        x: (riverWaypoints[i - 1].x + riverWaypoints[i].x) / 2,
+        y: (riverWaypoints[i - 1].y + riverWaypoints[i].y) / 2,
+      };
+      const p1 = riverWaypoints[i];
+      const p2 = i === riverWaypoints.length - 2 ? riverWaypoints[riverWaypoints.length - 1] : {
+        x: (riverWaypoints[i].x + riverWaypoints[i + 1].x) / 2,
+        y: (riverWaypoints[i].y + riverWaypoints[i + 1].y) / 2,
+      };
+      const steps = 10;
+      for (let s = 0; s < steps; s++) {
+        const t = s / steps;
+        const mt = 1 - t;
+        riverSamples.push({
+          x: mt * mt * p0.x + 2 * mt * t * p1.x + t * t * p2.x,
+          y: mt * mt * p0.y + 2 * mt * t * p1.y + t * t * p2.y,
+        });
+      }
     }
-    if (checkpointCard) {
-      if (nextCheckpointIndex === checkpoints.length) {
-        checkpointCard.classList.add("complete");
-      } else {
-        checkpointCard.classList.remove("complete");
+    riverSamples.push({ ...riverWaypoints[riverWaypoints.length - 1] });
+  }
+
+  function rebuildCurrentParticles() {
+    currentParticles = [];
+    for (let zi = 0; zi < currentZones.length; zi++) {
+      const z = currentZones[zi];
+      const count = z.strength === "strong" ? 18 : 10;
+      for (let i = 0; i < count; i++) {
+        currentParticles.push({
+          zoneIndex: zi,
+          lx: (Math.random() - 0.5) * z.w,
+          ly: (Math.random() - 0.5) * (z.h - 14),
+          speed: (z.strength === "strong" ? 115 : 62) * (0.8 + Math.random() * 0.4),
+          len: z.strength === "strong" ? 12 + Math.random() * 10 : 7 + Math.random() * 6,
+          alpha: 0.35 + Math.random() * 0.45,
+        });
       }
     }
   }
 
-  // === Level 1 Tutorial Obstacles (fewer, well-spaced for beginners) ===
-  const obstacles = [
-    { type: "rock", x: 255, y: 455, r: 14 },
-    { type: "log", x: 585, y: 112, len: 38, r: 9, angle: 0.15, bobOffset: 0.6 },
-    { type: "barrier", x: 785, y: 345, len: 38, r: 9, angle: 0.25, bobOffset: 1.2 },
-  ];
+  function loadLevel(levelNum) {
+    const data = LEVELS[levelNum] || LEVELS[2];
+    gameState.level = levelNum;
+    gameState.timeLimit = data.timeLimit;
+    riverWaypoints = data.riverWaypoints;
+    startLine = { ...data.startLine };
+    finishLine = { ...data.finishLine };
+    checkpoints = data.checkpoints.map((cp) => ({ ...cp, passed: false }));
+    nextCheckpointIndex = 0;
+    obstacles = data.obstacles.map((o) => ({ ...o }));
+    currentZones = data.currentZones.map((z) => ({ ...z }));
+    rebuildRiverSamples();
+    rebuildCurrentParticles();
+    player.x = data.playerStart.x;
+    player.y = data.playerStart.y;
+    player.angle = data.playerStart.angle;
+    player.vx = 0;
+    player.vy = 0;
+    updateCheckpointHud();
+  }
 
   // Visual collision effects (rings + splash particles + screen shake)
   const collisionEffects = [];
@@ -522,6 +638,22 @@
         len: z.strength === "strong" ? 12 + Math.random() * 10 : 7 + Math.random() * 6,
         alpha: 0.35 + Math.random() * 0.45,
       });
+    }
+  }
+
+  const checkpointHud = document.getElementById("checkpointHud");
+  const checkpointCard = document.getElementById("checkpointCard");
+
+  function updateCheckpointHud() {
+    if (checkpointHud) {
+      checkpointHud.textContent = `${nextCheckpointIndex} / ${checkpoints.length}`;
+    }
+    if (checkpointCard) {
+      if (nextCheckpointIndex === checkpoints.length) {
+        checkpointCard.classList.add("complete");
+      } else {
+        checkpointCard.classList.remove("complete");
+      }
     }
   }
 
@@ -1004,18 +1136,7 @@
   }
 
   function resetRace(nextLevel) {
-    if (typeof nextLevel === "number") {
-      gameState.level = nextLevel;
-      gameState.timeLimit = nextLevel === 1 ? 60 : Math.max(30, 50 - (nextLevel - 2) * 5);
-    }
-    player.x = 82;
-    player.y = 495;
-    player.vx = 0;
-    player.vy = 0;
-    player.angle = 0;
-    for (const cp of checkpoints) cp.passed = false;
-    nextCheckpointIndex = 0;
-    updateCheckpointHud();
+    loadLevel(typeof nextLevel === "number" ? nextLevel : gameState.level);
     gameState.status = "ready";
     gameState.timeLeft = gameState.timeLimit;
     gameState.elapsed = 0;
@@ -1025,6 +1146,8 @@
     updateScoreHud();
     updateSpeedHud();
   }
+
+  loadLevel(1);
 
   if (nextLevelBtn) {
     nextLevelBtn.addEventListener("click", () => {
