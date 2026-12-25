@@ -163,3 +163,27 @@ html, body {
   background: linear-gradient(90deg, #22d3ee, #38bdf8, #a855f7);
   transition: width 60ms linear;
 }
+
+.tutorial-tip {
+  position: fixed;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 18px;
+  border-radius: 999px;
+  background: rgba(11, 25, 34, 0.8);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  backdrop-filter: blur(8px);
+  color: #e0f2fe;
+  font-size: 0.84rem;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+  z-index: 10;
+}
+
+.tutorial-tip strong {
+  color: #67e8f9;
+  font-weight: 700;
+}

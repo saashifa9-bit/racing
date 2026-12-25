@@ -37,8 +37,8 @@
     running: true,
     status: "ready", // "ready" | "racing" | "finished" | "lost"
     level: 1,
-    timeLimit: 45,
-    timeLeft: 45,
+    timeLimit: 60,
+    timeLeft: 60,
     elapsed: 0,
     score: 0,
   };
@@ -50,6 +50,32 @@
   const scoreHud = document.getElementById("scoreHud");
   const speedHud = document.getElementById("speedHud");
   const speedBar = document.getElementById("speedBar");
+  const tutorialTip = document.getElementById("tutorialTip");
+
+  function updateTutorialTip() {
+    if (!tutorialTip) return;
+    if (gameState.status === "finished") {
+      tutorialTip.innerHTML = "Level 1 Complete! Press <strong>R</strong> to play again.";
+      return;
+    }
+    if (gameState.status === "lost") {
+      tutorialTip.innerHTML = "Time ran out! Press <strong>R</strong> to retry Level 1.";
+      return;
+    }
+    if (gameState.status === "ready") {
+      tutorialTip.innerHTML = "Use <strong>WASD</strong> or <strong>Arrow Keys</strong> to steer · Ride the <strong>cyan currents</strong> for a boost!";
+      return;
+    }
+    if (nextCheckpointIndex === 0) {
+      tutorialTip.innerHTML = "Follow the <strong>animated arrows</strong> — strong cyan currents give the fastest route to <strong>CP 1</strong>!";
+    } else if (nextCheckpointIndex === 1) {
+      tutorialTip.innerHTML = "Nice! Dodge obstacles and steer through <strong>CP 2</strong>.";
+    } else if (nextCheckpointIndex === 2) {
+      tutorialTip.innerHTML = "Almost there! Ride the current down toward <strong>CP 3</strong>.";
+    } else {
+      tutorialTip.innerHTML = "All checkpoints cleared! Cross the checkered <strong>FINISH</strong> line!";
+    }
+  }
 
   function updateScoreHud() {
     if (scoreHud) {
@@ -175,14 +201,11 @@
     }
   }
 
-  // === Racing Obstacles (logs, rocks, floating barriers) ===
+  // === Level 1 Tutorial Obstacles (fewer, well-spaced for beginners) ===
   const obstacles = [
-    { type: "rock", x: 245, y: 458, r: 15 },
-    { type: "log", x: 388, y: 265, len: 42, r: 9, angle: 0.35, bobOffset: 0.4 },
-    { type: "barrier", x: 465, y: 162, len: 46, r: 9, angle: -0.6, bobOffset: 1.2 },
-    { type: "rock", x: 590, y: 108, r: 16 },
-    { type: "log", x: 726, y: 215, len: 40, r: 9, angle: -0.45, bobOffset: 2.1 },
-    { type: "barrier", x: 790, y: 355, len: 42, r: 9, angle: 0.25, bobOffset: 0.8 },
+    { type: "rock", x: 255, y: 455, r: 14 },
+    { type: "log", x: 585, y: 112, len: 38, r: 9, angle: 0.15, bobOffset: 0.6 },
+    { type: "barrier", x: 785, y: 345, len: 38, r: 9, angle: 0.25, bobOffset: 1.2 },
   ];
 
   // Visual collision effects (rings + splash particles + screen shake)
@@ -1107,6 +1130,7 @@
     updateCurrentParticles(dt);
     updatePlayer(dt);
     updateSpeedHud();
+    updateTutorialTip();
     updateCollisionEffects(dt);
   }
 
