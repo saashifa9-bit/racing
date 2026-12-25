@@ -96,12 +96,25 @@
   const startLine = { x: 118, y: 495, angle: 0 };
   const finishLine = { x: 878, y: 428, angle: 0 };
 
-  // Checkpoints placed at key turning sections along the river
+  const checkpointHud = document.getElementById("checkpointHud");
+
+  // Checkpoints placed at key turning sections along the river (must be passed in order)
   const checkpoints = [
     { x: 356, y: 380, angle: -Math.PI / 2, label: "1", passed: false },
     { x: 515, y: 122, angle: -0.15, label: "2", passed: false },
     { x: 758, y: 270, angle: Math.PI / 2, label: "3", passed: false },
   ];
+  let nextCheckpointIndex = 0;
+
+  function updateCheckpointHud() {
+    if (!checkpointHud) return;
+    checkpointHud.textContent = `Checkpoints: ${nextCheckpointIndex} / ${checkpoints.length}`;
+    if (nextCheckpointIndex === checkpoints.length) {
+      checkpointHud.classList.add("complete");
+    } else {
+      checkpointHud.classList.remove("complete");
+    }
+  }
 
   // === Racing Obstacles (logs, rocks, floating barriers) ===
   const obstacles = [
@@ -701,16 +714,32 @@
 
   function drawCheckpoints() {
     const half = (RIVER_WIDTH - 16) / 2;
-    for (const cp of checkpoints) {
+    const pulse = 0.5 + 0.5 * Math.sin(gameState.time * 5.2);
+
+    for (let i = 0; i < checkpoints.length; i++) {
+      const cp = checkpoints[i];
+      const isNext = i === nextCheckpointIndex;
+
       ctx.save();
       ctx.translate(cp.x, cp.y);
       ctx.rotate(cp.angle);
 
-      const lineColor = cp.passed ? "rgba(74, 222, 128, 0.9)" : "rgba(251, 191, 36, 0.85)";
-      const buoyColor = cp.passed ? "#22c55e" : "#f59e0b";
+      let lineColor = "rgba(148, 163, 184, 0.45)";
+      let buoyColor = "#64748b";
+      let badgeBg = "#475569";
+
+      if (cp.passed) {
+        lineColor = "rgba(74, 222, 128, 0.9)";
+        buoyColor = "#22c55e";
+        badgeBg = "#16a34a";
+      } else if (isNext) {
+        lineColor = `rgba(251, 191, 36, ${0.7 + pulse * 0.3})`;
+        buoyColor = "#f59e0b";
+        badgeBg = "#d97706";
+      }
 
       ctx.strokeStyle = lineColor;
-      ctx.lineWidth = 4;
+      ctx.lineWidth = isNext ? 5.5 : 3.5;
       ctx.setLineDash([8, 8]);
       ctx.beginPath();
       ctx.moveTo(0, -half);
@@ -723,7 +752,7 @@
 
       // Small checkpoint label
       ctx.rotate(-cp.angle);
-      drawLineBadge(0, -half - 20, `CP ${cp.label}`, cp.passed ? "#16a34a" : "#d97706");
+      drawLineBadge(0, -half - 20, `CP ${cp.label}`, badgeBg);
       ctx.restore();
     }
   }
@@ -871,6 +900,8 @@
     player.vy = 0;
     player.angle = 0;
     for (const cp of checkpoints) cp.passed = false;
+    nextCheckpointIndex = 0;
+    updateCheckpointHud();
     gameState.status = "ready";
   }
 
@@ -942,19 +973,20 @@
     player.x = Math.max(24, Math.min(BASE_WIDTH - 24, player.x));
     player.y = Math.max(24, Math.min(BASE_HEIGHT - 24, player.y));
 
-    // Checkpoints
-    for (const cp of checkpoints) {
-      if (!cp.passed) {
-        const d = Math.hypot(player.x - cp.x, player.y - cp.y);
-        if (d < RIVER_WIDTH * 0.52) {
-          cp.passed = true;
-        }
+    // Ordered checkpoints (must pass CP 1 -> CP 2 -> CP 3 in sequence)
+    if (nextCheckpointIndex < checkpoints.length) {
+      const targetCp = checkpoints[nextCheckpointIndex];
+      const d = Math.hypot(player.x - targetCp.x, player.y - targetCp.y);
+      if (d < RIVER_WIDTH * 0.52) {
+        targetCp.passed = true;
+        nextCheckpointIndex++;
+        updateCheckpointHud();
       }
     }
 
-    // Finish line (all checkpoints must be passed)
+    // Finish line (all checkpoints must be passed in order)
     if (gameState.status !== "finished") {
-      const allPassed = checkpoints.every((cp) => cp.passed);
+      const allPassed = nextCheckpointIndex === checkpoints.length;
       if (allPassed && Math.hypot(player.x - finishLine.x, player.y - finishLine.y) < 58) {
         gameState.status = "finished";
       }

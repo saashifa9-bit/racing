@@ -44,3 +44,26 @@ html, body {
   color: #b7dce4;
   margin-top: 2px;
 }
+
+.hud-stats {
+  margin-top: 8px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hud-pill {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #fef3c7;
+  background: rgba(217, 119, 6, 0.28);
+  border: 1px solid rgba(251, 191, 36, 0.5);
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.hud-pill.complete {
+  color: #dcfce7;
+  background: rgba(22, 163, 74, 0.3);
+  border-color: rgba(74, 222, 128, 0.6);
+}
