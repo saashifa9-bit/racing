@@ -171,11 +171,20 @@
     ctx.lineWidth = RIVER_WIDTH + 22;
     ctx.stroke();
 
-    // Shallow water rim
+    // Shallow water rim with subtle animated shimmer
     traceRiverPath();
     ctx.strokeStyle = "#3ba9c4";
     ctx.lineWidth = RIVER_WIDTH + 6;
     ctx.stroke();
+
+    // Animated bank foam edges
+    ctx.setLineDash([22, 30]);
+    ctx.lineDashOffset = -(timeSec * 24);
+    traceRiverPath();
+    ctx.strokeStyle = "rgba(224, 247, 255, 0.34)";
+    ctx.lineWidth = RIVER_WIDTH - 2;
+    ctx.stroke();
+    ctx.setLineDash([]);
 
     // Main river body
     traceRiverPath();
@@ -183,25 +192,39 @@
     ctx.lineWidth = RIVER_WIDTH - 10;
     ctx.stroke();
 
+    // Mid-depth water band
+    traceRiverPath();
+    ctx.strokeStyle = "#127094";
+    ctx.lineWidth = RIVER_WIDTH - 34;
+    ctx.stroke();
+
     // Deeper center channel
     traceRiverPath();
     ctx.strokeStyle = "#0f6387";
-    ctx.lineWidth = RIVER_WIDTH - 58;
+    ctx.lineWidth = RIVER_WIDTH - 62;
     ctx.stroke();
 
-    // Animated water flow streaks
-    ctx.setLineDash([28, 44]);
-    ctx.lineDashOffset = -(timeSec * 52);
+    // Animated water flow streaks (multi-layer for natural river speed)
+    ctx.setLineDash([34, 48]);
+    ctx.lineDashOffset = -(timeSec * 68);
     traceRiverPath();
-    ctx.strokeStyle = "rgba(186, 240, 255, 0.28)";
-    ctx.lineWidth = 4;
+    ctx.strokeStyle = "rgba(186, 240, 255, 0.32)";
+    ctx.lineWidth = 4.5;
     ctx.stroke();
 
-    ctx.setLineDash([18, 56]);
-    ctx.lineDashOffset = -(timeSec * 38) - 24;
+    ctx.setLineDash([20, 58]);
+    ctx.lineDashOffset = -(timeSec * 46) - 24;
     traceRiverPath();
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+
+    // Sparkling surface glints drifting downstream
+    ctx.setLineDash([4, 96]);
+    ctx.lineDashOffset = -(timeSec * 82) - 12;
+    traceRiverPath();
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+    ctx.lineWidth = 3;
     ctx.stroke();
 
     ctx.setLineDash([]);
