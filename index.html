@@ -9,16 +9,43 @@
 <body>
   <canvas id="gameCanvas" aria-label="Current Racing 2D game canvas"></canvas>
 
-  <div class="hud-overlay">
-    <h1>Current Racing</h1>
-    <p>Reach the finish line using water currents</p>
-    <div class="hud-stats">
-      <span id="checkpointHud" class="hud-pill">Checkpoints: 0 / 3</span>
-      <span id="timerHud" class="hud-pill timer-pill">Time Left: 45.0s</span>
-      <span id="stopwatchHud" class="hud-pill stopwatch-pill">Stopwatch: 0.0s</span>
-      <span id="scoreHud" class="hud-pill score-pill">Score: 0</span>
+  <header class="hud-bar" aria-label="Racing HUD">
+    <div class="hud-group">
+      <div class="hud-card level-card">
+        <span class="hud-label">LVL</span>
+        <span id="levelHud" class="hud-value">1</span>
+      </div>
+      <div class="hud-card checkpoint-card" id="checkpointCard">
+        <span class="hud-label">CP</span>
+        <span id="checkpointHud" class="hud-value">0 / 3</span>
+      </div>
+      <div class="hud-card score-card">
+        <span class="hud-label">SCORE</span>
+        <span id="scoreHud" class="hud-value">0</span>
+      </div>
     </div>
-  </div>
+
+    <div class="hud-card timer-card" id="timerCard">
+      <span class="hud-label">TIME</span>
+      <span id="timerHud" class="hud-value">45.0s</span>
+    </div>
+
+    <div class="hud-group">
+      <div class="hud-card stopwatch-card">
+        <span class="hud-label">LAP</span>
+        <span id="stopwatchHud" class="hud-value">0.0s</span>
+      </div>
+      <div class="hud-card speed-card">
+        <div class="speed-text">
+          <span class="hud-label">SPEED</span>
+          <span id="speedHud" class="hud-value">0 <small>km/h</small></span>
+        </div>
+        <div class="speed-track">
+          <div id="speedBar" class="speed-fill"></div>
+        </div>
+      </div>
+    </div>
+  </header>
 
   <script src="game.js"></script>
 </body>

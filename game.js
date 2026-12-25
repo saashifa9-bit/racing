@@ -36,19 +36,24 @@
     lastFrameTime: 0,
     running: true,
     status: "ready", // "ready" | "racing" | "finished" | "lost"
+    level: 1,
     timeLimit: 45,
     timeLeft: 45,
     elapsed: 0,
     score: 0,
   };
 
+  const levelHud = document.getElementById("levelHud");
   const timerHud = document.getElementById("timerHud");
+  const timerCard = document.getElementById("timerCard");
   const stopwatchHud = document.getElementById("stopwatchHud");
   const scoreHud = document.getElementById("scoreHud");
+  const speedHud = document.getElementById("speedHud");
+  const speedBar = document.getElementById("speedBar");
 
   function updateScoreHud() {
     if (scoreHud) {
-      scoreHud.textContent = `Score: ${Math.round(gameState.score)}`;
+      scoreHud.textContent = `${Math.round(gameState.score)}`;
     }
   }
 
@@ -57,17 +62,34 @@
     updateScoreHud();
   }
 
+  function updateSpeedHud() {
+    const speedPx = Math.hypot(player.vx, player.vy);
+    const kmh = Math.round(speedPx * 0.45);
+    if (speedHud) {
+      speedHud.innerHTML = `${kmh} <small>km/h</small>`;
+    }
+    if (speedBar) {
+      const pct = Math.min(100, (kmh / 120) * 100);
+      speedBar.style.width = `${pct.toFixed(1)}%`;
+    }
+  }
+
   function updateTimerHud() {
+    if (levelHud) {
+      levelHud.textContent = `${gameState.level}`;
+    }
     if (timerHud) {
-      timerHud.textContent = `Time Left: ${gameState.timeLeft.toFixed(1)}s`;
+      timerHud.textContent = `${gameState.timeLeft.toFixed(1)}s`;
+    }
+    if (timerCard) {
       if (gameState.timeLeft <= 10 && gameState.status !== "finished") {
-        timerHud.classList.add("warning");
+        timerCard.classList.add("warning");
       } else {
-        timerHud.classList.remove("warning");
+        timerCard.classList.remove("warning");
       }
     }
     if (stopwatchHud) {
-      stopwatchHud.textContent = `Stopwatch: ${gameState.elapsed.toFixed(1)}s`;
+      stopwatchHud.textContent = `${gameState.elapsed.toFixed(1)}s`;
     }
   }
 
@@ -130,6 +152,7 @@
   const finishLine = { x: 878, y: 428, angle: 0 };
 
   const checkpointHud = document.getElementById("checkpointHud");
+  const checkpointCard = document.getElementById("checkpointCard");
 
   // Checkpoints placed at key turning sections along the river (must be passed in order)
   const checkpoints = [
@@ -140,12 +163,15 @@
   let nextCheckpointIndex = 0;
 
   function updateCheckpointHud() {
-    if (!checkpointHud) return;
-    checkpointHud.textContent = `Checkpoints: ${nextCheckpointIndex} / ${checkpoints.length}`;
-    if (nextCheckpointIndex === checkpoints.length) {
-      checkpointHud.classList.add("complete");
-    } else {
-      checkpointHud.classList.remove("complete");
+    if (checkpointHud) {
+      checkpointHud.textContent = `${nextCheckpointIndex} / ${checkpoints.length}`;
+    }
+    if (checkpointCard) {
+      if (nextCheckpointIndex === checkpoints.length) {
+        checkpointCard.classList.add("complete");
+      } else {
+        checkpointCard.classList.remove("complete");
+      }
     }
   }
 
@@ -1080,6 +1106,7 @@
     gameState.time += dt;
     updateCurrentParticles(dt);
     updatePlayer(dt);
+    updateSpeedHud();
     updateCollisionEffects(dt);
   }
 
