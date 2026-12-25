@@ -1,10 +1,49 @@
 (() => {
+  // === Game Configuration ===
+  const CONFIG = {
+    width: 960,
+    height: 600,
+    riverWidth: 148,
+    maxDt: 0.05,
+  };
+
+  // === Canvas & Context Setup ===
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
 
-  const W = canvas.width;
-  const H = canvas.height;
-  const RIVER_WIDTH = 148;
+  const W = CONFIG.width;
+  const H = CONFIG.height;
+  const RIVER_WIDTH = CONFIG.riverWidth;
+
+  function setupCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  setupCanvas();
+  window.addEventListener("resize", setupCanvas);
+
+  // === Game State & Input Environment ===
+  const input = {
+    keys: new Set(),
+  };
+
+  const gameState = {
+    time: 0,
+    lastFrameTime: 0,
+    running: true,
+    status: "ready", // "ready" | "racing" | "finished"
+  };
+
+  window.addEventListener("keydown", (e) => {
+    input.keys.add(e.code);
+  });
+
+  window.addEventListener("keyup", (e) => {
+    input.keys.delete(e.code);
+  });
 
   // River centerline control points (single-screen winding S-curve)
   const riverWaypoints = [
@@ -279,15 +318,33 @@
     }
   }
 
-  function render(nowMs) {
-    const timeSec = nowMs * 0.001;
+  // === Update & Render Loop ===
+  function update(dt) {
+    gameState.time += dt;
+  }
+
+  function render() {
     drawBackgroundGrass();
-    drawRiver(timeSec);
+    drawRiver(gameState.time);
     drawProps();
     drawStartLine();
     drawFinishLine();
-    requestAnimationFrame(render);
   }
 
-  requestAnimationFrame(render);
+  function gameLoop(nowMs) {
+    if (!gameState.lastFrameTime) {
+      gameState.lastFrameTime = nowMs;
+    }
+    const rawDt = (nowMs - gameState.lastFrameTime) * 0.001;
+    const dt = Math.min(Math.max(rawDt, 0), CONFIG.maxDt);
+    gameState.lastFrameTime = nowMs;
+
+    if (gameState.running) {
+      update(dt);
+    }
+    render();
+    requestAnimationFrame(gameLoop);
+  }
+
+  requestAnimationFrame(gameLoop);
 })();
