@@ -97,6 +97,30 @@
   const startLine = { x: 118, y: 495, angle: 0, label: "START" };
   const finishLine = { x: 878, y: 428, angle: 0, label: "FINISH" };
 
+  // Player-controlled boat state
+  const player = {
+    x: 82,
+    y: 495,
+    vx: 0,
+    vy: 0,
+    angle: 0, // facing right (along the starting straight)
+    width: 20,
+    length: 40,
+    radius: 14,
+    maxSpeed: 220,
+    accel: 260,
+    turnSpeed: 3.1,
+    drag: 0.982,
+  };
+
+  function resetPlayer() {
+    player.x = 82;
+    player.y = 495;
+    player.vx = 0;
+    player.vy = 0;
+    player.angle = 0;
+  }
+
   // Build smooth path on canvas using quadratic midpoint interpolation
   function traceRiverPath() {
     ctx.beginPath();
@@ -318,6 +342,87 @@
     }
   }
 
+  function drawPlayerBoat(boat, timeSec) {
+    const bob = Math.sin(timeSec * 3.8) * 1.1;
+    ctx.save();
+    ctx.translate(boat.x, boat.y + bob);
+    ctx.rotate(boat.angle);
+
+    // Subtle idle water ripple ring
+    const ripple = (timeSec * 1.2) % 1;
+    ctx.strokeStyle = `rgba(210, 248, 255, ${(1 - ripple) * 0.35})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(-4, 0, 18 + ripple * 12, 11 + ripple * 7, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Water drop shadow
+    ctx.fillStyle = "rgba(0, 25, 38, 0.35)";
+    ctx.beginPath();
+    ctx.moveTo(22, 3);
+    ctx.quadraticCurveTo(10, 14, -18, 12);
+    ctx.lineTo(-20, 3);
+    ctx.lineTo(-18, -6);
+    ctx.quadraticCurveTo(10, -8, 22, 3);
+    ctx.closePath();
+    ctx.fill();
+
+    // Outer hull (crisp white racing hull)
+    ctx.fillStyle = "#f8fafc";
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(21, 0);
+    ctx.quadraticCurveTo(8, 11, -17, 9.5);
+    ctx.lineTo(-19, 0);
+    ctx.lineTo(-17, -9.5);
+    ctx.quadraticCurveTo(8, -11, 21, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Racing stripe & deck accent (orange-red)
+    ctx.fillStyle = "#f97316";
+    ctx.beginPath();
+    ctx.moveTo(16, 0);
+    ctx.quadraticCurveTo(7, 6.2, -13, 5.5);
+    ctx.lineTo(-13, -5.5);
+    ctx.quadraticCurveTo(7, -6.2, 16, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // Center white pinstripe
+    ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+    ctx.fillRect(-12, -1.2, 23, 2.4);
+
+    // Cockpit / tinted windshield
+    ctx.fillStyle = "#0f293a";
+    ctx.beginPath();
+    ctx.moveTo(5, 0);
+    ctx.quadraticCurveTo(2, 5.2, -6, 4.8);
+    ctx.lineTo(-8, 0);
+    ctx.lineTo(-6, -4.8);
+    ctx.quadraticCurveTo(2, -5.2, 5, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // Windshield highlight
+    ctx.strokeStyle = "rgba(186, 230, 253, 0.7)";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(3, -3.2);
+    ctx.quadraticCurveTo(4.6, 0, 3, 3.2);
+    ctx.stroke();
+
+    // Outboard motor
+    ctx.fillStyle = "#1e293b";
+    ctx.beginPath();
+    ctx.roundRect(-22, -3.5, 5, 7, 1.5);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
   // === Update & Render Loop ===
   function update(dt) {
     gameState.time += dt;
@@ -329,6 +434,7 @@
     drawProps();
     drawStartLine();
     drawFinishLine();
+    drawPlayerBoat(player, gameState.time);
   }
 
   function gameLoop(nowMs) {
