@@ -7,18 +7,11 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="arena-shell">
-    <header class="hud-bar">
-      <div class="title-group">
-        <h1>Current Racing</h1>
-        <span class="subtitle">Reach the finish line using water currents</span>
-      </div>
-      <div class="badge">Phase 5 · Water Background</div>
-    </header>
+  <canvas id="gameCanvas" aria-label="Current Racing 2D game canvas"></canvas>
 
-    <main class="canvas-wrap">
-      <canvas id="gameCanvas" width="960" height="600" aria-label="Current Racing 2D river arena"></canvas>
-    </main>
+  <div class="hud-overlay">
+    <h1>Current Racing</h1>
+    <p>Reach the finish line using water currents</p>
   </div>
 
   <script src="game.js"></script>

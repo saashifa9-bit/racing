@@ -1,31 +1,32 @@
 (() => {
   // === Game Configuration ===
-  const CONFIG = {
-    width: 960,
-    height: 600,
-    riverWidth: 148,
-    maxDt: 0.05,
-  };
+  const BASE_WIDTH = 960;
+  const BASE_HEIGHT = 600;
+  const RIVER_WIDTH = 148;
+  const MAX_DT = 0.05;
 
-  // === Canvas & Context Setup ===
+  // === Canvas & Context Setup (Full-Screen) ===
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
 
-  const W = CONFIG.width;
-  const H = CONFIG.height;
-  const RIVER_WIDTH = CONFIG.riverWidth;
+  let viewWidth = window.innerWidth;
+  let viewHeight = window.innerHeight;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-  function setupCanvas() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = W * dpr;
-    canvas.height = H * dpr;
+  function resizeCanvas() {
+    viewWidth = window.innerWidth;
+    viewHeight = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    canvas.width = Math.floor(viewWidth * dpr);
+    canvas.height = Math.floor(viewHeight * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  setupCanvas();
-  window.addEventListener("resize", setupCanvas);
+  resizeCanvas();
+  window.addEventListener("resize", resizeCanvas);
 
-  // === Game State & Input Environment ===
+  // === Game State & Input ===
   const input = {
     keys: new Set(),
   };
@@ -45,7 +46,7 @@
     input.keys.delete(e.code);
   });
 
-  // River centerline control points (single-screen winding S-curve)
+  // === World Layout (in base 960x600 coordinates, scaled to fill viewport) ===
   const riverWaypoints = [
     { x: -40, y: 495 },
     { x: 110, y: 495 },
@@ -62,7 +63,6 @@
     { x: 1000, y: 430 },
   ];
 
-  // Decorative land props placed safely outside the river channel
   const trees = [
     { x: 75, y: 110, r: 24, shade: "#255832" },
     { x: 130, y: 80, r: 18, shade: "#2e6b3d" },
@@ -93,35 +93,20 @@
     { x: 830, y: 332, rx: 10, ry: 7, rot: -0.5 },
   ];
 
-  // Start and Finish line definitions
-  const startLine = { x: 118, y: 495, angle: 0, label: "START" };
-  const finishLine = { x: 878, y: 428, angle: 0, label: "FINISH" };
+  const startLine = { x: 118, y: 495, angle: 0 };
+  const finishLine = { x: 878, y: 428, angle: 0 };
 
-  // Player-controlled boat state
   const player = {
     x: 82,
     y: 495,
     vx: 0,
     vy: 0,
-    angle: 0, // facing right (along the starting straight)
+    angle: 0,
     width: 20,
     length: 40,
     radius: 14,
-    maxSpeed: 220,
-    accel: 260,
-    turnSpeed: 3.1,
-    drag: 0.982,
   };
 
-  function resetPlayer() {
-    player.x = 82;
-    player.y = 495;
-    player.vx = 0;
-    player.vy = 0;
-    player.angle = 0;
-  }
-
-  // Build smooth path on canvas using quadratic midpoint interpolation
   function traceRiverPath() {
     ctx.beginPath();
     ctx.moveTo(riverWaypoints[0].x, riverWaypoints[0].y);
@@ -135,23 +120,12 @@
   }
 
   function drawBackgroundGrass() {
-    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    const grad = ctx.createLinearGradient(0, 0, 0, BASE_HEIGHT);
     grad.addColorStop(0, "#3a7d4c");
     grad.addColorStop(0.5, "#316d42");
     grad.addColorStop(1, "#2a5f39");
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, W, H);
-
-    // Subtle meadow texture dots
-    ctx.fillStyle = "rgba(255, 255, 255, 0.035)";
-    for (let x = 24; x < W; x += 48) {
-      for (let y = 24; y < H; y += 48) {
-        const ox = ((y / 48) % 2) * 20;
-        ctx.beginPath();
-        ctx.arc(x + ox, y, 2.2, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
+    ctx.fillRect(0, 0, BASE_WIDTH, BASE_HEIGHT);
   }
 
   function drawRiver(timeSec) {
@@ -159,25 +133,25 @@
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
 
-    // Outer earthy bank shadow
+    // Outer bank shadow
     traceRiverPath();
     ctx.strokeStyle = "#224d2e";
     ctx.lineWidth = RIVER_WIDTH + 44;
     ctx.stroke();
 
-    // Sandy/pebble shoreline
+    // Sandy shoreline
     traceRiverPath();
     ctx.strokeStyle = "#c9b68a";
     ctx.lineWidth = RIVER_WIDTH + 22;
     ctx.stroke();
 
-    // Shallow water rim with subtle animated shimmer
+    // Shallow water rim
     traceRiverPath();
     ctx.strokeStyle = "#3ba9c4";
     ctx.lineWidth = RIVER_WIDTH + 6;
     ctx.stroke();
 
-    // Animated bank foam edges
+    // Animated bank foam
     ctx.setLineDash([22, 30]);
     ctx.lineDashOffset = -(timeSec * 24);
     traceRiverPath();
@@ -192,19 +166,19 @@
     ctx.lineWidth = RIVER_WIDTH - 10;
     ctx.stroke();
 
-    // Mid-depth water band
+    // Mid-depth water
     traceRiverPath();
     ctx.strokeStyle = "#127094";
     ctx.lineWidth = RIVER_WIDTH - 34;
     ctx.stroke();
 
-    // Deeper center channel
+    // Deep center channel
     traceRiverPath();
     ctx.strokeStyle = "#0f6387";
     ctx.lineWidth = RIVER_WIDTH - 62;
     ctx.stroke();
 
-    // Animated water flow streaks (multi-layer for natural river speed)
+    // Animated flow streaks
     ctx.setLineDash([34, 48]);
     ctx.lineDashOffset = -(timeSec * 68);
     traceRiverPath();
@@ -219,7 +193,7 @@
     ctx.lineWidth = 2.6;
     ctx.stroke();
 
-    // Sparkling surface glints drifting downstream
+    // Surface glints
     ctx.setLineDash([4, 96]);
     ctx.lineDashOffset = -(timeSec * 82) - 12;
     traceRiverPath();
@@ -228,58 +202,6 @@
     ctx.stroke();
 
     ctx.setLineDash([]);
-    ctx.restore();
-  }
-
-  function drawStartLine() {
-    const half = (RIVER_WIDTH - 12) / 2;
-    ctx.save();
-    ctx.translate(startLine.x, startLine.y);
-    ctx.rotate(startLine.angle);
-
-    // Dashed green/white start line across the river
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
-    ctx.lineWidth = 6;
-    ctx.setLineDash([12, 10]);
-    ctx.beginPath();
-    ctx.moveTo(0, -half);
-    ctx.lineTo(0, half);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Buoys
-    drawBuoy(0, -half, "#22c55e");
-    drawBuoy(0, half, "#22c55e");
-
-    // Label pill
-    drawLineBadge(0, -half - 26, "START", "#16a34a");
-    ctx.restore();
-  }
-
-  function drawFinishLine() {
-    const half = (RIVER_WIDTH - 12) / 2;
-    const squares = 10;
-    const size = (half * 2) / squares;
-
-    ctx.save();
-    ctx.translate(finishLine.x, finishLine.y);
-    ctx.rotate(finishLine.angle);
-
-    // Checkered finish strip
-    for (let i = 0; i < squares; i++) {
-      const y = -half + i * size;
-      ctx.fillStyle = i % 2 === 0 ? "#ffffff" : "#111827";
-      ctx.fillRect(-8, y, 8, size);
-      ctx.fillStyle = i % 2 === 0 ? "#111827" : "#ffffff";
-      ctx.fillRect(0, y, 8, size);
-    }
-
-    // Buoys
-    drawBuoy(0, -half, "#ef4444");
-    drawBuoy(0, half, "#ef4444");
-
-    // Label pill
-    drawLineBadge(0, -half - 26, "FINISH", "#dc2626");
     ctx.restore();
   }
 
@@ -301,14 +223,12 @@
   function drawLineBadge(x, y, text, bgColor) {
     ctx.font = "700 12px 'Segoe UI', system-ui, sans-serif";
     const textW = ctx.measureText(text).width;
-    const padX = 10;
-    const boxW = textW + padX * 2;
+    const boxW = textW + 20;
     const boxH = 22;
 
     ctx.fillStyle = bgColor;
     ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
     ctx.lineWidth = 1.5;
-
     ctx.beginPath();
     ctx.roundRect(x - boxW / 2, y - boxH / 2, boxW, boxH, 999);
     ctx.fill();
@@ -320,8 +240,51 @@
     ctx.fillText(text, x, y + 0.5);
   }
 
+  function drawStartLine() {
+    const half = (RIVER_WIDTH - 12) / 2;
+    ctx.save();
+    ctx.translate(startLine.x, startLine.y);
+    ctx.rotate(startLine.angle);
+
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+    ctx.lineWidth = 6;
+    ctx.setLineDash([12, 10]);
+    ctx.beginPath();
+    ctx.moveTo(0, -half);
+    ctx.lineTo(0, half);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    drawBuoy(0, -half, "#22c55e");
+    drawBuoy(0, half, "#22c55e");
+    drawLineBadge(0, -half - 26, "START", "#16a34a");
+    ctx.restore();
+  }
+
+  function drawFinishLine() {
+    const half = (RIVER_WIDTH - 12) / 2;
+    const squares = 10;
+    const size = (half * 2) / squares;
+
+    ctx.save();
+    ctx.translate(finishLine.x, finishLine.y);
+    ctx.rotate(finishLine.angle);
+
+    for (let i = 0; i < squares; i++) {
+      const y = -half + i * size;
+      ctx.fillStyle = i % 2 === 0 ? "#ffffff" : "#111827";
+      ctx.fillRect(-8, y, 8, size);
+      ctx.fillStyle = i % 2 === 0 ? "#111827" : "#ffffff";
+      ctx.fillRect(0, y, 8, size);
+    }
+
+    drawBuoy(0, -half, "#ef4444");
+    drawBuoy(0, half, "#ef4444");
+    drawLineBadge(0, -half - 26, "FINISH", "#dc2626");
+    ctx.restore();
+  }
+
   function drawProps() {
-    // Shoreline rocks
     for (const r of shoreRocks) {
       ctx.save();
       ctx.translate(r.x, r.y);
@@ -343,21 +306,17 @@
       ctx.restore();
     }
 
-    // Trees
     for (const t of trees) {
-      // Soft ground shadow
       ctx.fillStyle = "rgba(10, 28, 16, 0.28)";
       ctx.beginPath();
       ctx.arc(t.x + 5, t.y + 6, t.r, 0, Math.PI * 2);
       ctx.fill();
 
-      // Main canopy
       ctx.fillStyle = t.shade;
       ctx.beginPath();
       ctx.arc(t.x, t.y, t.r, 0, Math.PI * 2);
       ctx.fill();
 
-      // Light highlight
       ctx.fillStyle = "rgba(134, 214, 148, 0.25)";
       ctx.beginPath();
       ctx.arc(t.x - t.r * 0.28, t.y - t.r * 0.28, t.r * 0.55, 0, Math.PI * 2);
@@ -371,7 +330,6 @@
     ctx.translate(boat.x, boat.y + bob);
     ctx.rotate(boat.angle);
 
-    // Subtle idle water ripple ring
     const ripple = (timeSec * 1.2) % 1;
     ctx.strokeStyle = `rgba(210, 248, 255, ${(1 - ripple) * 0.35})`;
     ctx.lineWidth = 2;
@@ -379,7 +337,6 @@
     ctx.ellipse(-4, 0, 18 + ripple * 12, 11 + ripple * 7, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Water drop shadow
     ctx.fillStyle = "rgba(0, 25, 38, 0.35)";
     ctx.beginPath();
     ctx.moveTo(22, 3);
@@ -390,7 +347,6 @@
     ctx.closePath();
     ctx.fill();
 
-    // Outer hull (crisp white racing hull)
     ctx.fillStyle = "#f8fafc";
     ctx.strokeStyle = "#0f172a";
     ctx.lineWidth = 1.6;
@@ -404,7 +360,6 @@
     ctx.fill();
     ctx.stroke();
 
-    // Racing stripe & deck accent (orange-red)
     ctx.fillStyle = "#f97316";
     ctx.beginPath();
     ctx.moveTo(16, 0);
@@ -414,11 +369,9 @@
     ctx.closePath();
     ctx.fill();
 
-    // Center white pinstripe
     ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
     ctx.fillRect(-12, -1.2, 23, 2.4);
 
-    // Cockpit / tinted windshield
     ctx.fillStyle = "#0f293a";
     ctx.beginPath();
     ctx.moveTo(5, 0);
@@ -429,7 +382,6 @@
     ctx.closePath();
     ctx.fill();
 
-    // Windshield highlight
     ctx.strokeStyle = "rgba(186, 230, 253, 0.7)";
     ctx.lineWidth = 1.4;
     ctx.beginPath();
@@ -437,7 +389,6 @@
     ctx.quadraticCurveTo(4.6, 0, 3, 3.2);
     ctx.stroke();
 
-    // Outboard motor
     ctx.fillStyle = "#1e293b";
     ctx.beginPath();
     ctx.roundRect(-22, -3.5, 5, 7, 1.5);
@@ -446,18 +397,33 @@
     ctx.restore();
   }
 
-  // === Update & Render Loop ===
+  // === Game Loop ===
   function update(dt) {
     gameState.time += dt;
   }
 
   function render() {
+    // Fill full-screen background in case aspect ratio differs
+    ctx.fillStyle = "#2a5f39";
+    ctx.fillRect(0, 0, viewWidth, viewHeight);
+
+    // Scale base 960x600 world to fit and center within full-screen viewport
+    const scale = Math.max(viewWidth / BASE_WIDTH, viewHeight / BASE_HEIGHT);
+    const offsetX = (viewWidth - BASE_WIDTH * scale) / 2;
+    const offsetY = (viewHeight - BASE_HEIGHT * scale) / 2;
+
+    ctx.save();
+    ctx.translate(offsetX, offsetY);
+    ctx.scale(scale, scale);
+
     drawBackgroundGrass();
     drawRiver(gameState.time);
     drawProps();
     drawStartLine();
     drawFinishLine();
     drawPlayerBoat(player, gameState.time);
+
+    ctx.restore();
   }
 
   function gameLoop(nowMs) {
@@ -465,7 +431,7 @@
       gameState.lastFrameTime = nowMs;
     }
     const rawDt = (nowMs - gameState.lastFrameTime) * 0.001;
-    const dt = Math.min(Math.max(rawDt, 0), CONFIG.maxDt);
+    const dt = Math.min(Math.max(rawDt, 0), MAX_DT);
     gameState.lastFrameTime = nowMs;
 
     if (gameState.running) {
