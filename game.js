@@ -220,25 +220,26 @@
         { x: 505, y: 335, angle: Math.PI / 2, label: "2" },
         { x: 732, y: 245, angle: -Math.PI / 2, label: "3" },
       ],
-      // Competing currents: fast favorable lines vs. cross/counter-currents
+      // Competing currents: fast favorable lines vs. cross/counter-currents (some flip predictably)
       currentZones: [
         { x: 222, y: 365, w: 110, h: 48, angle: -1.45, strength: "strong" },
-        { x: 282, y: 345, w: 96, h: 44, angle: 1.65, strength: "weak" },
+        { x: 282, y: 345, w: 96, h: 44, angle: 1.65, strength: "weak", flipPeriod: 6 },
         { x: 365, y: 120, w: 110, h: 52, angle: 0.15, strength: "strong" },
         { x: 472, y: 275, w: 108, h: 46, angle: 1.5, strength: "strong" },
-        { x: 530, y: 275, w: 96, h: 44, angle: -1.62, strength: "weak" },
+        { x: 530, y: 275, w: 96, h: 44, angle: -1.62, strength: "weak", flipPeriod: 5.5 },
         { x: 610, y: 450, w: 108, h: 50, angle: -0.2, strength: "strong" },
         { x: 715, y: 260, w: 115, h: 48, angle: -1.42, strength: "strong" },
-        { x: 772, y: 255, w: 98, h: 44, angle: 1.72, strength: "weak" },
+        { x: 772, y: 255, w: 98, h: 44, angle: 1.72, strength: "weak", flipPeriod: 6.5 },
         { x: 825, y: 150, w: 92, h: 50, angle: -0.05, strength: "strong" },
       ],
+      // Includes moving floating logs & barriers with predictable patrol motion
       obstacles: [
         { type: "rock", x: 185, y: 470, r: 14 },
-        { type: "log", x: 260, y: 290, len: 38, r: 9, angle: 0.35, bobOffset: 0.2 },
-        { type: "barrier", x: 415, y: 150, len: 42, r: 9, angle: -0.55, bobOffset: 0.9 },
+        { type: "log", x: 260, y: 290, len: 38, r: 9, angle: 0.35, bobOffset: 0.2, move: { axis: "x", amp: 24, speed: 1.6, phase: 0 } },
+        { type: "barrier", x: 415, y: 150, len: 42, r: 9, angle: -0.55, bobOffset: 0.9, move: { axis: "y", amp: 22, speed: 1.8, phase: 1.1 } },
         { type: "rock", x: 505, y: 385, r: 15 },
-        { type: "log", x: 645, y: 415, len: 40, r: 9, angle: -0.4, bobOffset: 1.7 },
-        { type: "barrier", x: 738, y: 310, len: 38, r: 9, angle: 0.2, bobOffset: 2.3 },
+        { type: "log", x: 645, y: 415, len: 40, r: 9, angle: -0.4, bobOffset: 1.7, move: { axis: "x", amp: 26, speed: 1.5, phase: 2.0 } },
+        { type: "barrier", x: 738, y: 310, len: 38, r: 9, angle: 0.2, bobOffset: 2.3, move: { axis: "x", amp: 22, speed: 2.0, phase: 0.6 } },
         { type: "rock", x: 790, y: 168, r: 14 },
       ],
     },
@@ -339,8 +340,8 @@
     finishLine = { ...data.finishLine };
     checkpoints = data.checkpoints.map((cp) => ({ ...cp, passed: false }));
     nextCheckpointIndex = 0;
-    obstacles = data.obstacles.map((o) => ({ ...o }));
-    currentZones = data.currentZones.map((z) => ({ ...z }));
+    obstacles = data.obstacles.map((o) => ({ ...o, baseX: o.x, baseY: o.y }));
+    currentZones = data.currentZones.map((z) => ({ ...z, baseAngle: z.angle }));
     rebuildRiverSamples();
     rebuildCurrentParticles();
     player.x = data.playerStart.x;
@@ -566,29 +567,25 @@
     }
   }
 
-  // Sample river centerline into segments for smooth riverbank navigation
-  const riverSamples = [];
-  for (let i = 1; i < riverWaypoints.length - 1; i++) {
-    const p0 = i === 1 ? riverWaypoints[0] : {
-      x: (riverWaypoints[i - 1].x + riverWaypoints[i].x) / 2,
-      y: (riverWaypoints[i - 1].y + riverWaypoints[i].y) / 2,
-    };
-    const p1 = riverWaypoints[i];
-    const p2 = i === riverWaypoints.length - 2 ? riverWaypoints[riverWaypoints.length - 1] : {
-      x: (riverWaypoints[i].x + riverWaypoints[i + 1].x) / 2,
-      y: (riverWaypoints[i].y + riverWaypoints[i + 1].y) / 2,
-    };
-    const steps = 10;
-    for (let s = 0; s < steps; s++) {
-      const t = s / steps;
-      const mt = 1 - t;
-      riverSamples.push({
-        x: mt * mt * p0.x + 2 * mt * t * p1.x + t * t * p2.x,
-        y: mt * mt * p0.y + 2 * mt * t * p1.y + t * t * p2.y,
-      });
+  function updateDynamicHazards(timeSec) {
+    // Move floating obstacles along predictable sine patrol paths
+    for (const o of obstacles) {
+      if (!o.move) continue;
+      const offset = Math.sin(timeSec * o.move.speed + o.move.phase) * o.move.amp;
+      if (o.move.axis === "x") {
+        o.x = o.baseX + offset;
+      } else {
+        o.y = o.baseY + offset;
+      }
+    }
+
+    // Flip designated Level 2 currents on a predictable cycle
+    for (const z of currentZones) {
+      if (!z.flipPeriod) continue;
+      const cycle = Math.floor(timeSec / z.flipPeriod) % 2;
+      z.angle = cycle === 0 ? z.baseAngle : z.baseAngle + Math.PI;
     }
   }
-  riverSamples.push({ ...riverWaypoints[riverWaypoints.length - 1] });
 
   function getClosestRiverPoint(px, py) {
     let bestDistSq = Infinity;
@@ -611,34 +608,6 @@
       }
     }
     return { x: bestX, y: bestY, dist: Math.sqrt(bestDistSq) };
-  }
-
-  // === Water Current Zones ===
-  // strength: "strong" (fast cyan/aqua double chevrons) | "weak" (gentle blue single chevrons)
-  const currentZones = [
-    { x: 205, y: 492, w: 120, h: 62, angle: -0.04, strength: "weak" },
-    { x: 356, y: 315, w: 135, h: 68, angle: -1.52, strength: "strong" },
-    { x: 478, y: 136, w: 125, h: 60, angle: -0.22, strength: "weak" },
-    { x: 650, y: 145, w: 120, h: 66, angle: 0.42, strength: "strong" },
-    { x: 758, y: 300, w: 115, h: 60, angle: 1.54, strength: "weak" },
-    { x: 830, y: 422, w: 105, h: 64, angle: 0.08, strength: "strong" },
-  ];
-
-  // Flowing water particles living inside each current zone (local zone coordinates)
-  const currentParticles = [];
-  for (let zi = 0; zi < currentZones.length; zi++) {
-    const z = currentZones[zi];
-    const count = z.strength === "strong" ? 18 : 10;
-    for (let i = 0; i < count; i++) {
-      currentParticles.push({
-        zoneIndex: zi,
-        lx: (Math.random() - 0.5) * z.w,
-        ly: (Math.random() - 0.5) * (z.h - 14),
-        speed: (z.strength === "strong" ? 115 : 62) * (0.8 + Math.random() * 0.4),
-        len: z.strength === "strong" ? 12 + Math.random() * 10 : 7 + Math.random() * 6,
-        alpha: 0.35 + Math.random() * 0.45,
-      });
-    }
   }
 
   const checkpointHud = document.getElementById("checkpointHud");
@@ -1273,6 +1242,7 @@
   // === Game Loop ===
   function update(dt) {
     gameState.time += dt;
+    updateDynamicHazards(gameState.time);
     updateCurrentParticles(dt);
     updatePlayer(dt);
     updateSpeedHud();
