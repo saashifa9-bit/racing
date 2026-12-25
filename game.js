@@ -96,6 +96,60 @@
   const startLine = { x: 118, y: 495, angle: 0 };
   const finishLine = { x: 878, y: 428, angle: 0 };
 
+  // Checkpoints placed at key turning sections along the river
+  const checkpoints = [
+    { x: 356, y: 380, angle: -Math.PI / 2, label: "1", passed: false },
+    { x: 515, y: 122, angle: -0.15, label: "2", passed: false },
+    { x: 758, y: 270, angle: Math.PI / 2, label: "3", passed: false },
+  ];
+
+  // Sample river centerline into segments for smooth riverbank navigation
+  const riverSamples = [];
+  for (let i = 1; i < riverWaypoints.length - 1; i++) {
+    const p0 = i === 1 ? riverWaypoints[0] : {
+      x: (riverWaypoints[i - 1].x + riverWaypoints[i].x) / 2,
+      y: (riverWaypoints[i - 1].y + riverWaypoints[i].y) / 2,
+    };
+    const p1 = riverWaypoints[i];
+    const p2 = i === riverWaypoints.length - 2 ? riverWaypoints[riverWaypoints.length - 1] : {
+      x: (riverWaypoints[i].x + riverWaypoints[i + 1].x) / 2,
+      y: (riverWaypoints[i].y + riverWaypoints[i + 1].y) / 2,
+    };
+    const steps = 10;
+    for (let s = 0; s < steps; s++) {
+      const t = s / steps;
+      const mt = 1 - t;
+      riverSamples.push({
+        x: mt * mt * p0.x + 2 * mt * t * p1.x + t * t * p2.x,
+        y: mt * mt * p0.y + 2 * mt * t * p1.y + t * t * p2.y,
+      });
+    }
+  }
+  riverSamples.push({ ...riverWaypoints[riverWaypoints.length - 1] });
+
+  function getClosestRiverPoint(px, py) {
+    let bestDistSq = Infinity;
+    let bestX = px;
+    let bestY = py;
+    for (let i = 0; i < riverSamples.length - 1; i++) {
+      const a = riverSamples[i];
+      const b = riverSamples[i + 1];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const lenSq = dx * dx + dy * dy || 1;
+      const t = Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / lenSq));
+      const cx = a.x + t * dx;
+      const cy = a.y + t * dy;
+      const dSq = (px - cx) * (px - cx) + (py - cy) * (py - cy);
+      if (dSq < bestDistSq) {
+        bestDistSq = dSq;
+        bestX = cx;
+        bestY = cy;
+      }
+    }
+    return { x: bestX, y: bestY, dist: Math.sqrt(bestDistSq) };
+  }
+
   // === Water Current Zones ===
   // strength: "strong" (fast cyan/aqua double chevrons) | "weak" (gentle blue single chevrons)
   const currentZones = [
@@ -421,6 +475,35 @@
     ctx.restore();
   }
 
+  function drawCheckpoints() {
+    const half = (RIVER_WIDTH - 16) / 2;
+    for (const cp of checkpoints) {
+      ctx.save();
+      ctx.translate(cp.x, cp.y);
+      ctx.rotate(cp.angle);
+
+      const lineColor = cp.passed ? "rgba(74, 222, 128, 0.9)" : "rgba(251, 191, 36, 0.85)";
+      const buoyColor = cp.passed ? "#22c55e" : "#f59e0b";
+
+      ctx.strokeStyle = lineColor;
+      ctx.lineWidth = 4;
+      ctx.setLineDash([8, 8]);
+      ctx.beginPath();
+      ctx.moveTo(0, -half);
+      ctx.lineTo(0, half);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      drawBuoy(0, -half, buoyColor);
+      drawBuoy(0, half, buoyColor);
+
+      // Small checkpoint label
+      ctx.rotate(-cp.angle);
+      drawLineBadge(0, -half - 20, `CP ${cp.label}`, cp.passed ? "#16a34a" : "#d97706");
+      ctx.restore();
+    }
+  }
+
   function drawFinishLine() {
     const half = (RIVER_WIDTH - 12) / 2;
     const squares = 10;
@@ -557,10 +640,127 @@
     ctx.restore();
   }
 
+  function resetRace() {
+    player.x = 82;
+    player.y = 495;
+    player.vx = 0;
+    player.vy = 0;
+    player.angle = 0;
+    for (const cp of checkpoints) cp.passed = false;
+    gameState.status = "ready";
+  }
+
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "KeyR") {
+      resetRace();
+    }
+  });
+
+  function updatePlayer(dt) {
+    const forward = (input.keys.has("ArrowUp") || input.keys.has("KeyW") ? 1 : 0) -
+      (input.keys.has("ArrowDown") || input.keys.has("KeyS") ? 0.55 : 0);
+    const turn = (input.keys.has("ArrowRight") || input.keys.has("KeyD") ? 1 : 0) -
+      (input.keys.has("ArrowLeft") || input.keys.has("KeyA") ? 1 : 0);
+
+    if ((forward !== 0 || turn !== 0) && gameState.status === "ready") {
+      gameState.status = "racing";
+    }
+
+    if (gameState.status !== "finished") {
+      player.angle += turn * 3.1 * dt;
+      player.vx += Math.cos(player.angle) * forward * 280 * dt;
+      player.vy += Math.sin(player.angle) * forward * 280 * dt;
+    }
+
+    // Apply push from any current zone containing the player
+    for (const z of currentZones) {
+      const dx = player.x - z.x;
+      const dy = player.y - z.y;
+      const cos = Math.cos(-z.angle);
+      const sin = Math.sin(-z.angle);
+      const lx = dx * cos - dy * sin;
+      const ly = dx * sin + dy * cos;
+      if (Math.abs(lx) <= z.w / 2 && Math.abs(ly) <= z.h / 2) {
+        const push = z.strength === "strong" ? 190 : 95;
+        player.vx += Math.cos(z.angle) * push * dt;
+        player.vy += Math.sin(z.angle) * push * dt;
+      }
+    }
+
+    // Water drag
+    const damping = Math.pow(0.24, dt);
+    player.vx *= damping;
+    player.vy *= damping;
+
+    player.x += player.vx * dt;
+    player.y += player.vy * dt;
+
+    // Keep boat navigable inside the river banks
+    const maxOffset = (RIVER_WIDTH - 24) / 2;
+    const closest = getClosestRiverPoint(player.x, player.y);
+    if (closest.dist > maxOffset) {
+      const nx = (player.x - closest.x) / (closest.dist || 1);
+      const ny = (player.y - closest.y) / (closest.dist || 1);
+      player.x = closest.x + nx * maxOffset;
+      player.y = closest.y + ny * maxOffset;
+      // Gentle bounce off bank
+      const dot = player.vx * nx + player.vy * ny;
+      if (dot > 0) {
+        player.vx -= 1.3 * dot * nx;
+        player.vy -= 1.3 * dot * ny;
+      }
+    }
+
+    // Clamp to visible track bounds
+    player.x = Math.max(24, Math.min(BASE_WIDTH - 24, player.x));
+    player.y = Math.max(24, Math.min(BASE_HEIGHT - 24, player.y));
+
+    // Checkpoints
+    for (const cp of checkpoints) {
+      if (!cp.passed) {
+        const d = Math.hypot(player.x - cp.x, player.y - cp.y);
+        if (d < RIVER_WIDTH * 0.52) {
+          cp.passed = true;
+        }
+      }
+    }
+
+    // Finish line (all checkpoints must be passed)
+    if (gameState.status !== "finished") {
+      const allPassed = checkpoints.every((cp) => cp.passed);
+      if (allPassed && Math.hypot(player.x - finishLine.x, player.y - finishLine.y) < 58) {
+        gameState.status = "finished";
+      }
+    }
+  }
+
+  function drawFinishBanner() {
+    if (gameState.status !== "finished") return;
+    ctx.save();
+    ctx.fillStyle = "rgba(15, 31, 38, 0.78)";
+    ctx.strokeStyle = "#22c55e";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(BASE_WIDTH / 2 - 190, BASE_HEIGHT / 2 - 54, 380, 108, 18);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "800 32px 'Segoe UI', system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("FINISH!", BASE_WIDTH / 2, BASE_HEIGHT / 2 - 6);
+
+    ctx.fillStyle = "#bae6fd";
+    ctx.font = "600 15px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillText("Press R to race again", BASE_WIDTH / 2, BASE_HEIGHT / 2 + 28);
+    ctx.restore();
+  }
+
   // === Game Loop ===
   function update(dt) {
     gameState.time += dt;
     updateCurrentParticles(dt);
+    updatePlayer(dt);
   }
 
   function render() {
@@ -568,8 +768,8 @@
     ctx.fillStyle = "#2a5f39";
     ctx.fillRect(0, 0, viewWidth, viewHeight);
 
-    // Scale base 960x600 world to fit and center within full-screen viewport
-    const scale = Math.max(viewWidth / BASE_WIDTH, viewHeight / BASE_HEIGHT);
+    // Keep the entire 960x600 track visible on one screen
+    const scale = Math.min(viewWidth / BASE_WIDTH, viewHeight / BASE_HEIGHT);
     const offsetX = (viewWidth - BASE_WIDTH * scale) / 2;
     const offsetY = (viewHeight - BASE_HEIGHT * scale) / 2;
 
@@ -582,8 +782,10 @@
     drawCurrentZones(gameState.time);
     drawProps();
     drawStartLine();
+    drawCheckpoints();
     drawFinishLine();
     drawPlayerBoat(player, gameState.time);
+    drawFinishBanner();
 
     ctx.restore();
   }
