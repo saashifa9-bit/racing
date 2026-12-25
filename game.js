@@ -297,20 +297,38 @@
   const finalTime = document.getElementById("finalTime");
   const nextLevelBtn = document.getElementById("nextLevelBtn");
   const replayBtn = document.getElementById("replayBtn");
+  const resultMainMenuBtn = document.getElementById("resultMainMenuBtn");
 
   function showResultModal(isWin) {
     if (!resultModal) return;
+    const isFinalVictory = isWin && gameState.level >= 2;
+
     resultModal.classList.remove("hidden");
     if (resultCard) resultCard.classList.toggle("lose", !isWin);
-    if (resultBadge) resultBadge.textContent = isWin ? "VICTORY" : "TIME UP";
+    if (resultBadge) {
+      resultBadge.textContent = isFinalVictory
+        ? "CHAMPION"
+        : isWin
+          ? "LEVEL CLEAR"
+          : "GAME OVER";
+    }
     if (resultTitle) {
-      resultTitle.textContent = isWin
-        ? `Level ${gameState.level} Completed!`
-        : `Level ${gameState.level} Failed`;
+      resultTitle.textContent = isFinalVictory
+        ? "Victory! All Levels Cleared!"
+        : isWin
+          ? `Level ${gameState.level} Completed!`
+          : "Game Over · Time Up!";
     }
     if (finalScore) finalScore.textContent = `${Math.round(gameState.score)}`;
     if (finalTime) finalTime.textContent = `${gameState.elapsed.toFixed(1)}s`;
-    if (nextLevelBtn) nextLevelBtn.classList.toggle("hidden", !isWin);
+    if (nextLevelBtn) nextLevelBtn.classList.toggle("hidden", !isWin || isFinalVictory);
+    if (replayBtn) {
+      replayBtn.textContent = isFinalVictory
+        ? "Play Again"
+        : isWin
+          ? "Replay"
+          : "Restart";
+    }
   }
 
   function hideResultModal() {
@@ -1364,8 +1382,15 @@
   }
   if (replayBtn) {
     replayBtn.addEventListener("click", () => {
-      resetRace(gameState.level);
+      if (gameState.status === "finished" && gameState.level >= 2) {
+        resetRace(1); // Play Again starts from Level 1
+      } else {
+        resetRace(gameState.level); // Restart / Replay current level
+      }
     });
+  }
+  if (resultMainMenuBtn) {
+    resultMainMenuBtn.addEventListener("click", goToMainMenu);
   }
 
   window.addEventListener("keydown", (e) => {
